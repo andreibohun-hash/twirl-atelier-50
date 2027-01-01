@@ -306,7 +306,7 @@ export function makePaper(pts, scale, px = 512) {
 const shelf = new Map();
 /** Модель «Арта» assets/props/<name>.glb. Нет файла или это заглушка (граней меньше min) — null: остаётся своя форма. Геометрия и карты общие, их не освобождаем. */
 export function loadProp(name, min = 1000) {
-  if (!shelf.has(name)) shelf.set(name, new GLTFLoader().loadAsync(new URL(`../../../../a/76346ee8/props/${name}.glb`, import.meta.url).href).then((r) => { const g = r.scene; let tris = 0; g.updateMatrixWorld(true); g.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; g.userData.mesh ||= o; tris += (o.geometry.index?.count || o.geometry.attributes.position.count) / 3; if (o.material.map) o.material.map.anisotropy = 4; }); g.userData.tris = tris; return g; }).catch((e) => { console.warn('props/' + name + ': ' + (e?.message || e)); return null; })); // нет модели — шаг живёт на своей форме
+  if (!shelf.has(name)) shelf.set(name, new GLTFLoader().loadAsync(new URL(`../../../../a/cc7854e4/props/${name}.glb`, import.meta.url).href).then((r) => { const g = r.scene; let tris = 0; g.updateMatrixWorld(true); g.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; g.userData.mesh ||= o; tris += (o.geometry.index?.count || o.geometry.attributes.position.count) / 3; if (o.material.map) o.material.map.anisotropy = 4; }); g.userData.tris = tris; return g; }).catch((e) => { console.warn('props/' + name + ': ' + (e?.message || e)); return null; })); // нет модели — шаг живёт на своей форме
   return shelf.get(name).then((g) => (g && g.userData.tris >= min ? g : null));
 }
 /** Дождаться моделей, но не дольше cap мс: первый кадр шага — сразу с ними. */

@@ -84,14 +84,14 @@ export async function createMaterials(stage) {
     const designer = dir === 'fabrics' && byId(DESIGNER_FABRICS, name);
     if (designer) { const o = designerMap(designer, k); maps.set(k, o); return o; }
     const o = { dir, value: stub || WHITE, size: { value: new THREE.Vector3(1 / 1024, 1 / 1024, 0) }, ready: null };
-    const url = new URL(`../../../a/76346ee8/${k}.webp`, import.meta.url).href; o.ready = honest.then((ok) => (ok ? load[dir].loadAsync(url) : picture(url))).then((img) => { const t = new THREE.Texture(img); t.flipY = dir === 'trims' && img.tagName === 'IMG';   // битмап уже перевёрнут при чтении
+    const url = new URL(`../../../a/cc7854e4/${k}.webp`, import.meta.url).href; o.ready = honest.then((ok) => (ok ? load[dir].loadAsync(url) : picture(url))).then((img) => { const t = new THREE.Texture(img); t.flipY = dir === 'trims' && img.tagName === 'IMG';   // битмап уже перевёрнут при чтении
        t.wrapS = t.wrapT = THREE.RepeatWrapping; if (dir === 'trims') t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.name = k; t.needsUpdate = true; o.value = t; o.size.value.set(1 / img.width, 1 / img.height, 0); if (!stage.lost && idle().reduce((s, x) => s + bytes(x), bytes(o)) <= SPARE[stage.q.tier]) renderer.initTexture(t); }).catch(() => log('event', 'map.missing', k)); maps.set(k, o); return o;
   }
   const gltf = new GLTFLoader(), models = new Map();
   /** Модель предмета и её карты: материал берёт рисунок из того же GLB, что ставит на платье «Платье» (файл — из кэша браузера). */
   function model(id) {
     if (models.has(id)) return models.get(id); const o = { scene: null, map: { value: WHITE }, nrm: { value: FLAT }, size: { value: new THREE.Vector3(1, 1, 0) }, ready: null }; models.set(id, o);
-    o.ready = gltf.loadAsync(new URL(`../../../a/76346ee8/props/${id}.glb`, import.meta.url).href).then((g) => { o.scene = g.scene; g.scene.traverse((m) => { const s = m.isMesh && m.material; if (!s) return; if (s.map && o.map.value === WHITE) { o.map.value = s.map; if (!stage.lost) renderer.initTexture(s.map); } if (s.normalMap && o.nrm.value === FLAT) { o.nrm.value = s.normalMap; o.size.value.z = 1; } }); }).catch(() => log('event', 'model.missing', id)); return o;
+    o.ready = gltf.loadAsync(new URL(`../../../a/cc7854e4/props/${id}.glb`, import.meta.url).href).then((g) => { o.scene = g.scene; g.scene.traverse((m) => { const s = m.isMesh && m.material; if (!s) return; if (s.map && o.map.value === WHITE) { o.map.value = s.map; if (!stage.lost) renderer.initTexture(s.map); } if (s.normalMap && o.nrm.value === FLAT) { o.nrm.value = s.normalMap; o.size.value.z = 1; } }); }).catch(() => log('event', 'model.missing', id)); return o;
   }
 
   /** Лоток открыт — рисунки его тканей по одному заезжают на видеокарту, чтобы выбор пальцем не дёргал кадр. */

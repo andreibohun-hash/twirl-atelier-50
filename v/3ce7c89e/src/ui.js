@@ -479,7 +479,7 @@ const twoLines = (s) => { const w = String(s).split(' '); if (s.length < 13 || w
 const halves = (s) => { const w = String(s).split(' '); if (w.length < 2) return [s]; let best = 1, min = 1e9; for (let i = 1; i < w.length; i++) { const m = Math.max(w.slice(0, i).join(' ').length, w.slice(i).join(' ').length); if (m < min) { min = m; best = i; } } return [w.slice(0, best).join(' '), w.slice(best).join(' ')]; };
 /** Число со словом: 1 платье, 2 платья, 5 платьев. forms — { ru: [одно, два, пять], en: […] }. */
 const text = (tag, cls, s) => { const e = h(tag, cls); e.textContent = nb(s); return e; };
-const art = (p) => new URL('../../../a/76346ee8/' + p, import.meta.url).href;
+const art = (p) => new URL('../../../a/cc7854e4/' + p, import.meta.url).href;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // Долгая работа отдаёт кадр между полосами: function* с yield. finish — доделать сейчас, grind — сколько успеется за UI.slice мс, spread — по кадрам, пока alive().
 const finish = (job) => { let r; do r = job.next(); while (!r.done); return r.value; };

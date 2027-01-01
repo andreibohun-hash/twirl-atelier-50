@@ -189,7 +189,7 @@ export function createAtelier({root,read,write,photo,day,advance,sound}) {
   function room(s,x) {
     const level=editing?x.level:Math.min(A.rooms.length,x.level+1), item=A.rooms[level-1], locked=s.count<item.at;
     page.append(el('small','kicker',T(TEXT.level,level,A.rooms.length)),title(T(item.title)));
-    const c=canvas(720,720);page.append(block('frame',c),pips(level,A.rooms.length));
+    const c=canvas(720,920);page.append(block('frame',c),pips(level,A.rooms.length));
     const preview=()=>roomPreview(c,{level,style,name:A.label(name)||base});
     preview();
     if(level>=3){
@@ -236,7 +236,7 @@ export function createAtelier({root,read,write,photo,day,advance,sound}) {
       if(!x.pending.length)page.append(el('small','kicker',T(stage==='unwrapped'?TEXT.unwrapped:TEXT.title)),title(T(TEXT.ready)));
       for(const fabric of x.briefs){
         const o=A.commission(s,fabric),f=cloth(fabric),client=byId(CLIENTS,o.client);
-        const pic=img(new URL('../../../a/76346ee8/heroines/'+client.id+'/portrait.webp',import.meta.url).href);
+        const pic=img(new URL('../../../a/cc7854e4/heroines/'+client.id+'/portrait.webp',import.meta.url).href);
         const cta=btn('main',()=>close({fabric}),T(TEXT.order,T(TEXT.clients[f.palette])));
         cta.disabled=!!s.draft;
         page.append(block('commission',block('sample',print(fabric,400,165),pic),el('b','cloth-name',T(f.name)),note(T(o.line)),cta));

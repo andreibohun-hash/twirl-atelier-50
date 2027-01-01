@@ -19,7 +19,7 @@ for (const s of ['L','R']) for (const [k,v] of Object.entries({ shoulder:'Should
 const V = THREE.Vector3;
 async function model(id) {
   if(!['iris','yuna','amara','dummy'].includes(id))throw Error('Неизвестная клиентка '+id);
-  const base=new URL('../../../a/76346ee8/heroines/'+id+'/',import.meta.url);
+  const base=new URL('../../../a/cc7854e4/heroines/'+id+'/',import.meta.url);
   const [{scene:group},fit]=await Promise.all([new GLTFLoader().loadAsync(base+'model.glb'),fetch(base+'fit.json').then(r=>r.json())]);
   let mesh;group.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});
   const bones={};

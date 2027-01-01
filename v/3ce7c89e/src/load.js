@@ -10,7 +10,7 @@ const LOAD = {
   hold: 45,           // с: сколько держать файл для второго желающего; дальше его отдаст кэш браузера
   tries: [.5, 1.5, 4],  // с: паузы перед повтором, если сеть моргнула
 };
-const base = new URL('../../../a/76346ee8/', import.meta.url).href, held = new Map(), sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const base = new URL('../../../a/cc7854e4/', import.meta.url).href, held = new Map(), sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const real = globalThis.fetch?.bind(globalThis);
 
 /** Ответ целиком, с повторами. early — запрос, который index.html отправил ещё до прихода модулей. */

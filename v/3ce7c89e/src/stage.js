@@ -101,7 +101,7 @@ export async function createStage({ canvas, w, h, dpr = Math.min(globalThis.devi
   // шагов и головой клиентки оставляем место для вывески.
   const plaqueY = () => Math.min(390, Math.max(200, Math.round(380 - 350 * (stage.h / stage.w - 1.775))));
   const plates = new Map(); let info = {}, lastPlates = [];
-  const asset = (p) => new URL('../../../a/76346ee8/plates/' + p, import.meta.url).href;
+  const asset = (p) => new URL('../../../a/cc7854e4/plates/' + p, import.meta.url).href;
   const plate = (id) => { if (!plates.has(id)) plates.set(id, { id, blob: null, tex: null, bok: null, used: 0 }); return plates.get(id); };
   async function fetchPlate(id) {
     const p = plate(id); if (p.blob) return p;

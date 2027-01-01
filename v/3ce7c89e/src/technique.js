@@ -48,7 +48,7 @@ export function createTechnique(ctx, order, clock, paused) {
   meta.append(el('span','num',T(COPY.level, order.n, info.total)), el('span','badge',T(info.first ? COPY.first : COPY.practice)));
   const work = el('div','work'), board = el('canvas','board'), hand = el('img','hand');
   const label = el('p','hint',hint), message = el('p','message',T(ctx.practice ? COPY.try : COPY.tip,info.bonus));
-  hand.src = new URL('../../../a/76346ee8/ui/hand_point.webp',import.meta.url).href; hand.alt = ''; hand.hidden = true;
+  hand.src = new URL('../../../a/cc7854e4/ui/hand_point.webp',import.meta.url).href; hand.alt = ''; hand.hidden = true;
   board.width = board.height = 640; board.setAttribute('aria-label',hint);
   const g = board.getContext('2d');
   const controls = el('div','buttons'), retry = el('button','reset',T(COPY.reset)), help = el('button','help',T(ctx.practice ? COPY.back : COPY.help));
