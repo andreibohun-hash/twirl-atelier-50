@@ -660,7 +660,7 @@ function limb(mesh,b,key,roll,fit) {
       aim(p);
       goal.set(sign*p.hand.x,p.hand.y,p.hand.z);
       if(!tips.length)return;
-      // Рука у волос и щеки держится за голову, рука на талии и за спиной — за поясницу, а не за грудь: кончики пальцев
+      // Рука у волос и щеки держится за голову, рука на талии — за поясницу, а не за грудь: кончики пальцев
       // лежат в одной точке, как бы голова ни повернулась и куда бы ни ушёл таз.
       const w=p.touch.w**3,v=p.belt.w**3;
       if(w<=.002&&v<=.002){clear(p);return;}
@@ -679,7 +679,7 @@ function limb(mesh,b,key,roll,fit) {
       if(w+v!==1||w*v){a.copy(goal.set(sign*p.hand.x,p.hand.y,p.hand.z).add(drift));aim(p);}
       clear(p);
     }};
-  // Кисть тела не пересекает — ни в покое, ни на пути из-за спины к груди. Тело — кольца обмера:
+  // Кисть тела не пересекает — ни в покое, ни на пути от шва к груди. Тело — кольца обмера:
   // у груди они едут с ней, у талии — с поясницей.
   function clear(p){
     if(up(tip.set(0,0,0)).x**2+tip.z**2>.12)return;
@@ -775,20 +775,18 @@ function copyPose(a,b) {
 const RAD=Math.PI/180;
 function arm(x,y,z, bend, twist,flex,tip,grip, lift,front,roll, dx=0,dy=0,dz=0,db=0){
   return {x,y,z,bend:bend*RAD,db:db*RAD,twist:twist*RAD,flex:flex*RAD,tip:tip*RAD,grip,
-    lift:lift*RAD,front:front*RAD,roll:roll*RAD,dx,dy,dz,touch:FREE,belt:ASIDE,wide:NIL};
+    lift:lift*RAD,front:front*RAD,roll:roll*RAD,dx,dy,dz,touch:FREE,belt:ASIDE};
 }
 // Рука у головы: touch — где на голове лежат кончики указательного и среднего, мм от её сустава, X наружу.
 const FREE=new THREE.Vector4(.09,.08,0,0);
 function near(a,x,y,z,stroke=1){
   a.touch=new THREE.Vector4(x,y,z,1000).multiplyScalar(.001);a.stroke=stroke;return a;
 }
-// Рука на теле: belt — где лежат те же кончики, мм от сустава поясницы, X наружу. Вторая тройка — у широкой юбки.
-const ASIDE=new THREE.Vector4(0,0,0,0),NIL=new V();
-function onto(a,x,y,z,X=x,Y=y,Z=z){
-  a.belt=new THREE.Vector4(x,y,z,1000).multiplyScalar(.001);a.wide=new V(X-x,Y-y,Z-z).multiplyScalar(.001);return a;
+// Рука на теле: belt — где лежат те же кончики, мм от сустава поясницы, X наружу.
+const ASIDE=new THREE.Vector4(0,0,0,0);
+function onto(a,x,y,z){
+  a.belt=new THREE.Vector4(x,y,z,1000).multiplyScalar(.001);return a;
 }
-// Одна рука за спину: ладонь на пояснице, у каждой своей глубины.
-const behind=z=>onto(arm(-.083,-.616,-.169, 22, -77,17,12,1.04, 0,-3,8, .044,.185,.044,0), -60,-90,z, -50,40,z+44);
 const A={
   // Около бокового шва, за юбкой, на талии, у подола.
   loose:  arm(.367,-.88,.059, -80, 36,-4,9,.99, 0,2,7, .222,.164,.158,-9),
@@ -799,12 +797,10 @@ const A={
   seam:   arm(.439,-.838,.184, -82, 43,-7,5,.79, -1,4,9, .184,.19,.106,-8),
   pinch:  arm(.537,-.737,.17, -71, 52,-8,2,1.29, 1,0,9, .145,.126,.118,-12),
   skirt:  arm(.676,-.618,.155, -82, 38,-9,-5,1.12, 3,2,7, .086,.118,.1,-8),
-  // Спина и сложенные кисти.
-  back:   onto(arm(-.154,-.444,-.215, 40, -33,-20,-10,1.25, 0,-3,8, .016,.125,.023,5), -53,-31,-121, -60,40,-121),
-  clasp:  onto(arm(-.161,-.754,-.342, 26, 14,-18,-15,1.23, 0,-3,8, -.085,.29,-.017,1), -60,-90,-116, -60,41,-78),
-  irisAway:  behind(-160),
-  yunaAway:  behind(-158),
-  amaraAway: behind(-171),
+  // На примерке свободная кисть опускается к шву или подхватывает юбку.
+  // В профиль локоть остаётся позади запястья, пальцы направлены вперёд.
+  drape:     arm(.353,-.841,.272, -80, 31,-8,8,1.04, 0,3,7, .206,.162,.083,-7),
+  sweep:     arm(.672,-.586,.36, -103, 26,-9,-3,.72, 2,1,6, .10,.11,.041,-9),
   // У головы пальцы касаются по-настоящему: локон, висок, щека, коса. Подобрано по сетке головы каждой:
   // лицо открыто, ладонь к голове, локоть не сложен сильнее, чем у живой руки.
   // К локону подходим спереди. С локтем за спиной запястье приходилось
@@ -824,10 +820,8 @@ const A={
   irisWaist:  arm(.096,-.342,.135, -56, 66,-2,7,.52, 1,-2,6),
   yunaWaist:  arm(.101,-.403,.048, -43, 71,-11,27,.93, 1,-2,6),
   amaraWaist: arm(.122,-.377,.111, -49, 78,-20,17,1.1, 1,-2,6),
-  // Рука на талии держится за поясницу: Hip — пальцы назад, перед платья открыт; Belt — пальцы вперёд. Обе выше шва.
-  irisHip:    onto(arm(.022,-.336,-.075, 38, 17,-19,3,.77, 1,-2,6), -10,68,-83),
-  yunaHip:    onto(arm(-.022,-.301,-.142, 45, 25,-28,9,.62, 1,-2,6), 2,64,-91),
-  amaraHip:   onto(arm(.052,-.298,-.126, 44, 30,-21,-3,.63, 1,-2,6), 13,44,-88),
+  // За пределами примерки ладонь может заходить на лиф.
+  amaraBelt:  onto(arm(.1,-.401,.06, -63, 80,-27,11,.78, 0,-4,6),19,44,124),
   irisBelt:   onto(arm(.079,-.413,.128, -69, 78,-24,9,.52, 1,-2,6), 41,102,124),
   yunaBelt:   onto(arm(.136,-.464,.073, -63, 86,-24,21,.83, 1,-2,6), 52,90,130),
   // Перед корпусом: ладонь на сердце, пальцы у ключицы, рука поперёк талии. До тела — толщина платья и пальца.
@@ -845,7 +839,6 @@ const A={
   amaraUnder: arm(-.267,-.255,.377, -74, 68,-16,-11,1.20, 3,6,8),
   amaraOver:  arm(-.274,-.371,.453, -72, 77,-21,-5,1, 3,5,10),
   // Более крупный рисунок на снимке.
-  palm:   arm(.51,-.175,.38, -157, 2,3,7,1.19, 4,6,-14),
   show:   arm(.629,-.315,.286, -120, 45,13,-12,.98, 3,6,2),
   bloom:  arm(.372,.423,.271, -162, 46,18,26,1.42, 9,3,-4),
   sky:    arm(.286,.623,.213, -157, 64,18,29,1.1, 17,3,-11),
@@ -894,17 +887,17 @@ function stance(shift,yaw,roll, torso,head, L,R, left,right, move=0){
 }
 const STANCES={
   iris:{
-    // Нетерпение: за спиной, локон, на носке, за оба края, «уже?».
-    idle1:stance( 52,-12, 4, [ 6,-29,-4],[ 1, 4,-10], 'back','clasp','firm','spring', 0),
+    // Нетерпение: у шва, локон, на носке, за оба края, «уже?».
+    idle1:stance( 52,-12, 4, [ 6,-29,-4],[ 1, 4,-10], 'trail','pinch','firm','spring', 0),
     idle2:stance( 50,-15, 5, [ 2,-24,-6],[-3,-7,  8], 'irisCurl','loose','firm','firm', 1),
-    idle3:stance(-57, 14,-5, [-2, 24, 7],[-2, 7, -6], 'trail','irisHip','point','firm',1),
+    idle3:stance(-57, 14,-5, [-2, 24, 7],[-2, 7, -6], 'trail','sweep','point','firm',1),
     idle4:stance(-49,  9,-4, [ 3, 18, 5],[ 3,-4, 10], 'skirt','pinch','firm','firm',1),
-    idle5:stance( 56,-12, 4, [-3,-28,-5],[ 1, 8,  7], 'loose','irisAway','firm','tap',1),
-    rest1:stance( 55,-13, 5, [ 5,-23,-6],[ 0, 3,-11], 'irisHeart','irisAway','firm','tap',0),
+    idle5:stance( 56,-12, 4, [-3,-28,-5],[ 1, 8,  7], 'loose','seam','firm','tap',1),
+    rest1:stance( 55,-13, 5, [ 5,-23,-6],[ 0, 3,-11], 'irisHeart','irisBelt','firm','tap',0),
     rest2:stance( 48, -9, 4, [-1,-18,-4],[-3,13,  9], 'irisTemple','irisBelt','firm','firm',1),
-    rest3:stance(-59, 15,-4, [ 2, 28, 6],[ 1,-6,  6], 'irisBelt','back','spring','firm',1),
+    rest3:stance(-59, 15,-4, [ 2, 28, 6],[ 1,-6,  6], 'irisBelt','side','spring','firm',1),
     rest4:stance(-52, 10,-5, [ 5, 19, 6],[ 4,-9, -9], 'irisWrap','irisCheek','firm','firm',-1),
-    rest5:stance( 52,-12, 4, [ 1,-29,-7],[-2,10,  7], 'irisAway','skirt','firm','point',1),
+    rest5:stance( 52,-12, 4, [ 1,-29,-7],[-2,10,  7], 'irisWrap','skirt','firm','point',1),
     pose1:stance( 59,-16, 5, [-2,-27,-7],[-4, 5,-11], 'irisBelt','reach','firm','point'),
     pose2:stance(-52, 16,-5, [ 3, 24, 8],[ 2,-6, 10], 'skirt','irisHair','cross','firm'),
     pose3:stance( 56,  7, 4, [-2, 24,-6],[-5, 3, 10], 'bloom','irisBelt','firm','spring'),
@@ -915,25 +908,25 @@ const STANCES={
     curtsy:stance(35, 4, 2, [ 1,-13,-3],[ 1, 3,  5], 'skirt','reach','firm','firm'),
     look: stance(-35, -6,-3, [ 2, 13, 5],[ 2,-4, -5], 'pinch','reach','firm','firm'),
     happy:stance( 32,  4, 3, [ 2,-16,-5],[ 0, 6, -6], 'irisCheek','irisHeart','firm','firm'),
-    wow:  stance(-41, -6,-4, [-1, 17, 4],[-1,-6,  8], 'irisCheek','palm','tap','firm'),
+    wow:  stance(-41, -6,-4, [-1, 17, 4],[-1,-6,  8], 'irisCheek','irisWrap','tap','firm'),
   },
   yuna:{
     // Сдержанные длинные линии, закрытый локоть и точные касания.
     idle1:stance(-51, 13,-4, [ 1, 27, 4],[ 3,-4, -6], 'loose','yunaEar','front','close',-1),
-    idle2:stance(-43, 11,-3, [ 0, 19, 5],[ 2, 8,  6], 'yunaAway','loose','close','close',0),
+    idle2:stance(-43, 11,-3, [ 0, 19, 5],[ 2, 8,  6], 'reach','trail','close','close',0),
     idle3:stance( 53,-12, 4, [-2,-23,-4],[ 1,-5,  5], 'seam','trail','close','line',1),
-    idle4:stance( 46,-17, 4, [ 1,-28,-5],[ 3, 3, -6], 'yunaLock','back','close','close',1),
-    idle5:stance(-52, 14,-4, [ 3, 23, 4],[ 0,-7,  4], 'trail','yunaHip','cross','close',1),
+    idle4:stance( 46,-17, 4, [ 1,-28,-5],[ 3, 3, -6], 'yunaLock','drape','close','close',1),
+    idle5:stance(-52, 14,-4, [ 3, 23, 4],[ 0,-7,  4], 'pinch','sweep','cross','close',1),
     rest1:stance(-43, 11,-4, [ 1, 17, 4],[ 2, 2, -6], 'yunaOver','yunaUnder','close','close',0),
     rest2:stance( 54,-12, 4, [ 0,-19,-4],[ 0,-8,  6], 'yunaCheek','yunaWrap','close','cross',1),
     rest3:stance( 46,-17, 4, [-2,-29,-5],[ 1, 1, -3], 'trail','yunaPearl','close','close',-1),
     rest4:stance(-51,  9,-4, [ 3, 21, 4],[ 3,-3, -7], 'trail','yunaBelt','tap','close',1),
-    rest5:stance(-46, 18,-3, [ 0, 34, 5],[ 3,-5,  4], 'back','clasp','close','close',0),
+    rest5:stance(-46, 18,-3, [ 0, 34, 5],[ 3,-5,  4], 'yunaBelt','side','close','close',0),
     pose1:stance(-54, 13,-5, [ 0, 27, 5],[ 2,-4, -8], 'yunaWrap','yunaHair','front','close'),
     pose2:stance( 55,-18, 4, [-2,-32,-5],[-1, 3,  7], 'yunaBelt','fan','close','cross'),
     pose3:stance(-52, 20,-4, [ 2, 30, 4],[ 1,-8, -6], 'show','yunaPearl','cross','close'),
     pose4:stance( 48,-14, 4, [ 0,-21,-4],[ 1,12,  6], 'arc','yunaWrap','close','line'),
-    pose5:stance(-50,  9,-4, [ 0, 20, 5],[ 3, 4,  7], 'bloom','side','tap','close'),
+    pose5:stance(-50,  9,-4, [ 0, 20, 5],[ 3, 4,  7], 'bloom','yunaBelt','tap','close'),
     wave: stance(-34, -6,-3, [ 2, 17, 3],[ 2,-1, -5], 'seam','salute','line','close'),
     arms: stance(-25, -5,-2, [ 2, 12, 4],[ 2,-4, -5], 'low','open','close','close'),
     curtsy:stance(27, 3, 2, [ 1, 12,-4],[ 3,-4, -3], 'seam','pinch','close','close'),
@@ -943,27 +936,27 @@ const STANCES={
   },
   amara:{
     // Поднятый подбородок, сильное бедро, длинная линия противоположного плеча.
-    idle1:stance( 60,-12, 6, [-4,-26,-7],[-6, 4,  5], 'amaraHip','trail','stage','step',-1),
-    idle2:stance( 54,-16, 5, [-3,-30,-5],[-5,-8, -6], 'amaraAway','back','stage','stage',1),
+    idle1:stance( 60,-12, 6, [-4,-26,-7],[-6, 4,  5], 'sweep','trail','stage','step',-1),
+    idle2:stance( 54,-16, 5, [-3,-30,-5],[-5,-8, -6], 'loose','low','stage','stage',1),
     idle3:stance(-56, 14,-5, [-3, 26, 7],[-5, 5, -7], 'skirt','side','off','stage',1),
-    idle4:stance(-52, 18,-5, [-2, 31, 6],[-6,-4,  4], 'fan','amaraAway','stage','stage',-1),
-    idle5:stance( 61,-14, 6, [-4,-28,-6],[-6, 7,  7], 'amaraBraid','back','stage','front',1),
-    rest1:stance( 60,-13, 6, [-3,-28,-8],[-6, 2,  5], 'amaraHip','amaraPearl','stage','step',-1),
+    idle4:stance(-52, 18,-5, [-2, 31, 6],[-6,-4,  4], 'fan','pinch','stage','stage',-1),
+    idle5:stance( 61,-14, 6, [-4,-28,-6],[-6, 7,  7], 'amaraBraid','seam','stage','front',1),
+    rest1:stance( 60,-13, 6, [-3,-28,-8],[-6, 2,  5], 'amaraWrap','amaraPearl','stage','step',-1),
     rest2:stance( 57,-12, 6, [-4,-21,-6],[-6, 9, -4], 'amaraUnder','amaraOver','stage','stage',0),
-    rest3:stance(-57, 14,-6, [-2, 28, 7],[-7,-1, -5], 'reach','amaraHip','front','stage',1),
-    rest4:stance(-50, 11,-5, [-3, 21, 7],[-6, 6,  5], 'back','amaraCheek','stage','stage',-1),
-    rest5:stance( 59,-14, 5, [-4,-29,-5],[-4,-3, -8], 'amaraHeart','skirt','stage','tap',1),
+    rest3:stance(-57, 14,-6, [-2, 28, 7],[-7,-1, -5], 'reach','amaraBelt','front','stage',1),
+    rest4:stance(-50, 11,-5, [-3, 21, 7],[-6, 6,  5], 'amaraBelt','amaraCheek','stage','stage',-1),
+    rest5:stance( 59,-14, 5, [-4,-29,-5],[-4,-3, -8], 'amaraHeart','amaraBelt','stage','tap',1),
     pose1:stance(-61, 14,-6, [-3, 28, 8],[-6,-5, -6], 'reach','amaraWrap','off','stage'),
     pose2:stance( 60,-12, 5, [-3,-26,-6],[-4, 6,  8], 'amaraPearl','show','stage','front'),
-    pose3:stance(-59, 19,-5, [-4, 32, 5],[-6, 2, -7], 'amaraAway','amaraBraid','step','stage'),
+    pose3:stance(-59, 19,-5, [-4, 32, 5],[-6, 2, -7], 'amaraBelt','amaraBraid','step','stage'),
     pose4:stance( 58,-14, 6, [-2,-27,-8],[-6,-9,  6], 'show','arc','stage','point'),
-    pose5:stance(-60, 13,-6, [-5, 23, 7],[-6, 2, -5], 'amaraTemple','fan','cross','stage'),
-    wave: stance( 60,  9, 6, [-3,-21,-7],[-6, 2,  5], 'queen','back','stage','line'),
+    pose5:stance(-60, 13,-6, [-5, 23, 7],[-6, 2, -5], 'amaraTemple','amaraBelt','cross','stage'),
+    wave: stance( 60,  9, 6, [-3,-21,-7],[-6, 2,  5], 'queen','loose','stage','line'),
     arms: stance( 38,  6, 3, [-3,-15,-4],[-6, 3,  4], 'float','low','stage','stage'),
     curtsy:stance(42, 6, 4, [-3,-15,-4],[-6, 3,  4], 'amaraHeart','fan','stage','stage'),
-    look: stance(-42, -7,-4, [-4, 21, 6],[-5,-4,  6], 'show','amaraHip','stage','stage'),
+    look: stance(-42, -7,-4, [-4, 21, 6],[-5,-4,  6], 'show','amaraWrap','stage','stage'),
     happy:stance( 44,  8, 4, [-3,-19,-5],[-5, 6, -5], 'reach','amaraPearl','stage','line'),
-    wow:  stance(-53, -7,-5, [-4, 22, 6],[-6,-2,  5], 'amaraCheek','amaraHip','front','stage'),
+    wow:  stance(-53, -7,-5, [-4, 22, 6],[-6,-2,  5], 'amaraCheek','amaraWrap','front','stage'),
   },
 };
 
@@ -1006,7 +999,6 @@ function gesture(g,p,s,t) {
   p.hand.set(a.x+a.dx*spread,a.y+a.dy*spread,a.z+a.dz*spread);
   p.shoulder.set(a.lift+.016*g.breath,a.front,a.roll);
   p.wrist.set(a.flex,a.twist,a.tip,0);p.touch.copy(a.touch);p.belt.copy(a.belt);p.elbow.set(0,0,0,0);
-  p.belt.x+=a.wide.x*spread;p.belt.y+=a.wide.y*spread;p.belt.z+=a.wide.z*spread;
 
   // При вдохе ведёт ключица. Кисти не раскачиваются одинаковым маятником.
   p.hand.y+=.007*wave;p.wrist.z+=.021*wave;
@@ -1068,7 +1060,9 @@ function gesture(g,p,s,t) {
 function spinArm(g,p,s,t){
   const wave=sin(t*1.63+s*.48+g.offset);
   if(g.twirl>0){
-    const v=g.twirl,a=s*g.direction;
+    // При медленном осмотре сбоку предплечье должно оставаться ниже локтя.
+    // Полный размах нужен при быстром вращении, когда камера отъезжает.
+    const v=g.twirl*(.35+.65*smooth(0,.85,g.twirl)),a=s*g.direction;
     // Ускорение идёт от корпуса к кончикам пальцев. Ладони выходят
     // на полную ширину чуть позже раскрытия юбки и отхода камеры.
     const opening=smooth(.41,.89,g.opening),f=g.figure;
@@ -1083,7 +1077,7 @@ function spinArm(g,p,s,t){
       p.angles.z=mix(p.angles.z,own('grip'),k*v);
     }
     away.copy(p.hand);const was=p.angles.w;
-    p.hand.set(x,y,z);p.angles.w=bend;swing(p,away,was,v,g.spread);
+    p.hand.set(x,y,z);p.angles.w=bend;swing(p,away,was,v);
     p.wrist.w*=1-v;p.touch.w*=1-v;p.belt.w*=1-v;
     lean(p.wrist,flex,twist,tip,v);
     lean(p.shoulder,lift,front,roll,v);
@@ -1182,9 +1176,8 @@ function place(to,from,t,first){
 // Рука между двумя позами. Плечо и предплечье идут каждое своей дугой, как кости. Если вести кисть по прямой, а локоть
 // крутить вокруг неё, на полпути он взлетает выше плеча, а кисть повисает под ним.
 const UPPER=.53;   // доля плеча в длине руки
-// Опоры дуги, направления плеча и предплечья, X наружу. Из-за спины рука сперва отходит назад и в сторону (rear), потом идёт
-// вдоль бока вперёд (low) или выносит кисть перед собой, к голове (high). Если начало и конец смотрят врозь — через сторону (wide).
-const VIA={rear:[.13,-.8,-.38, .82,-.02,-.87],low:[.36,-1.13,.36, .51,-.57,.57],high:[.5,-1.23,.11, .71,.12,1.14],wide:[.94,-.19,.45, .93,.23,.97],fold:.75,skirt:[.22,0,.3,.6]};
+// Между противоположными направлениями обходим плечо снаружи и спереди.
+const VIA={upper:new V(.94,-.19,.45),fore:new V(.93,.23,.97),fold:.75};
 const D0=new V(),D1=new V(),F0=new V(),F1=new V(),bone=new V(),away=new V();
 function split(h,w,d,f){
   const n=h.length(),l=min(n,.985),c=(UPPER*UPPER-(1-UPPER)**2+l*l)/(2*l),r=sqrt(max(0,UPPER*UPPER-c*c));
@@ -1193,25 +1186,15 @@ function split(h,w,d,f){
   d.copy(h).multiplyScalar(c/n).add(bone).multiplyScalar(1/UPPER);
   f.copy(h).multiplyScalar((l-c)/n).sub(bone).multiplyScalar(1/(1-UPPER));
 }
-// Рука за спиной или на бедре пальцами назад.
-const rear=h=>smooth(.02,-.12,h.z)*smooth(-.1,-.28,h.y)*smooth(.27,.13,h.x);
-// Кубическая дуга между направлениями a и b. rear > 0 — из-за спины вперёд, < 0 — вперёд-назад, 0 — напрямик.
-function between(d,a,b,u,rear,high,side,i,out,up){
-  const k=1-u,m=3*u*k,via=abs(rear),flip=rear<0,L=VIA.low,H=VIA.high,B=VIA.rear,W=VIA.wide,far=4*u*k*(1-via)*.25*(1-a.dot(b))**2;
-  const one=j=>{
-    const x=j<1?a.x:j<2?a.y:a.z,y=j<1?b.x:j<2?b.y:b.z,q=j<1?out:j<2?up:0;
-    const back=B[i+j]+q,front=mix(mix(L[i+j],H[i+j],high)+q,flip?x:y,side),line=mix(x,y,u);
-    return line+via*(m*(k*((flip?front:back)-mix(x,y,1/3))+u*((flip?back:front)-mix(x,y,2/3))))+far*W[i+j];
-  };
-  return d.set(one(0),one(1),one(2)).normalize();
+function between(a,b,u,via){
+  const arc=u*(1-u)*(1-a.dot(b))**2;
+  b.lerp(a,1-u).addScaledVector(via,arc).normalize();
 }
-// p.hand и p.angles.w становятся рукой на доле u пути из a (локоть wa). Возвращает, насколько рука сейчас опущена.
-function swing(p,a,wa,u,spread){
-  const h=p.hand,arc=4*u*(1-u),via=rear(a)-rear(h),high=smooth(-.2,.3,max(a.y,h.y)),K=VIA.skirt;
-  const side=smooth(.12,-.12,(via>0?h:a).z)*(1-high);   // рука и так опущена вдоль бока: вперёд ей не нужно
+function swing(p,a,wa,u){
+  const h=p.hand,arc=4*u*(1-u);
   split(a,wa,D0,F0);split(h,p.angles.w,D1,F1);
-  between(D1,D0,D1,u,via,high,side,0,K[0]*spread,K[1]*spread);
-  between(F1,F0,F1,u,via,high,side,3,K[2]*spread,K[3]*spread);
+  between(D0,D1,u,VIA.upper);
+  between(F0,F1,u,VIA.fore);
   // Локоть не складывается сильнее, чем у живой руки.
   const fold=-D1.dot(F1)-VIA.fold;
   if(fold>0&&arc>0)F1.addScaledVector(D1,min(1,arc*4)*fold*1.6).normalize();
@@ -1221,11 +1204,11 @@ function swing(p,a,wa,u,spread){
   h.x+=detour*.29;h.z+=detour*.13;
   const n=bone.copy(h).normalize(),k=D1.x+(D1.y*n.y+D1.z*n.z)/(1+n.x);
   p.angles.w=Math.atan2(D1.z-k*n.z,D1.y-k*n.y);p.elbow.set(D1.x,D1.y,D1.z,smooth(0,.3,arc));
-  return arc*abs(via);
 }
-function pass(to,from,u,spread){
-  const k=1-u,c=to.wrist,o=from.wrist,x=(c.x+o.x)*.5,y=(c.y+o.y)*.5,z=(c.z+o.z)*.5,via=swing(to,from.hand,from.angles.w,u,spread);
-  c.lerp(o,k);c.x+=via*(-.07-x);c.y+=via*(.63-y);c.z+=via*(.16-z);   // опущенная ладонь смотрит на бедро
+function pass(to,from,u){
+  const k=1-u;
+  swing(to,from.hand,from.angles.w,u);
+  to.wrist.lerp(from.wrist,k);
   to.shoulder.lerp(from.shoulder,k);to.touch.lerp(from.touch,k);
   to.angles.z=mix(from.angles.z,to.angles.z,u);
   // Место касания на теле не ползёт: прежнее отпускаем, новое берём. С одного на другое — по воздуху.
@@ -1234,11 +1217,11 @@ function pass(to,from,u,spread){
   if(both&&far<1)q.lerp(p,k);else if(old)q.copy(p);
   q.w=w;
 }
-function transfer(p,from,age,fade,legs,curtsy,spread){
+function transfer(p,from,age,fade,legs,curtsy){
   if(age<fade){
     const u=smooth(0,fade,age);
     p.head.lerp(from.head,1-u);p.back.lerp(from.back,1-u);
-    pass(p.left,from.left,u,spread);pass(p.right,from.right,u,spread);
+    pass(p.left,from.left,u);pass(p.right,from.right,u);
   }
   if(age<legs){
     const t=age/legs,u=smooth(0,1,t),first=curtsy||from.hips.x<0;
@@ -1451,7 +1434,7 @@ export async function loadHeroine(id,{stage}={}) {
       g.phase=(group.position.z/CFG.stride+.25+100)%1;
     }
     posture(raw,g,t);
-    if(age<fade||age<legs)transfer(raw,startPose,age,fade,legs,g.curtsy>0,g.spread);
+    if(age<fade||age<legs)transfer(raw,startPose,age,fade,legs,g.curtsy>0);
     if(runway&&(moving||t===walkStart)&&(g.name==='walk'||finishing))stopStep(raw,g.phase,group.position.z,style);
     if(finishing&&group.position.z>=-.00001){
       // В показе до первой позы бывает пауза. После остановки переставляем
@@ -1492,7 +1475,7 @@ export async function loadHeroine(id,{stage}={}) {
     poses:POSES,idles:IDLES,rests:RESTS,snaps:SNAPS,
     get stance(){return stanceName;},
     /** Какие руки сейчас держатся за голову: '', 'L', 'R'. */ get held(){return (g.row.L.touch.w?'L':'')+(g.row.R.touch.w?'R':'');},
-    /** А какие лежат на талии, бедре или за спиной. */ get leans(){return (g.row.L.belt.w?'L':'')+(g.row.R.belt.w?'R':'');},
+    /** А какие лежат на талии или поперёк корпуса. */ get leans(){return (g.row.L.belt.w?'L':'')+(g.row.R.belt.w?'R':'');},
     can(name){return POSES.includes(name);},
     hush(sec=3){until=max(until,now+sec);},
     /** Фигуры твирла идут по кругу сами: новый взмах — следующая. Без номера — махнули ещё раз на лету: сменит,
