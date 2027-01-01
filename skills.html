@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#fcf7ee">
+<title>Twirl Atelier · Workshop</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./v/ec9f503a/src/ui.css">
+<style>
+body{margin:0;background:#49243b}
+#ui{position:relative;height:100vh;height:100dvh;max-width:470px;margin:auto;background:#fcf7ee}
+main{width:100%;height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:calc(var(--st) + 10px) 13px calc(var(--sb) + 18px);background:linear-gradient(140deg,#fff9eede,#f9eedcd9),url('./a/76346ee8/ui/paper.webp') center/290px}
+header{margin:6px 0 15px;text-align:center}
+header small{font-weight:800;letter-spacing:.18em;color:#9e4054}
+h1{font:700 33px/1.1 var(--serif);margin:5px 0}
+#ui header p{font-size:13px;font-weight:600;color:#745664;margin:5px 0 10px}
+a{display:inline-block;text-decoration:none;background:#166a58;border-radius:22px;font:700 14px/1.3 var(--sans);color:white;padding:10px 24px}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+#list button{display:grid;place-items:center;gap:7px;position:relative;background:#fffcf4;border-radius:13px;overflow:hidden;padding:7px 7px 10px;border:1px solid #e1ccac;box-shadow:0 3px 6px #77430810;touch-action:manipulation}
+#list button:active{transform:scale(.97)}
+#list canvas{width:100%;aspect-ratio:1;border-radius:8px}
+#list span{font-weight:800;font-size:clamp(11px,3.55vw,15px);line-height:1.4;letter-spacing:-.03em}
+#list small{position:absolute;top:10px;left:10px;padding:4px 8px;color:#fff4db;font-size:12px;line-height:1;font-weight:800;border-radius:14px;background:#a63350}
+#list .played small{background:#146857}
+#list .played small::before{content:'✓ '}
+#ui:has(.tc-desk) main{overflow:hidden}
+</style>
+</head>
+<body>
+<div id="ui" class="ta"><main>
+<header><small>TWIRL ATELIER</small><h1></h1><p></p><a></a></header>
+<div id="list"></div></main></div>
+<script type="module">
+import {techniques,createTechnique} from './v/ec9f503a/src/technique.js';
+import * as core from './v/ec9f503a/src/core.js';
+import {ORDERS} from './v/ec9f503a/src/data.js';
+import {createAudio,haptic} from './v/ec9f503a/src/audio.js';
+import {T,lang} from './v/ec9f503a/src/util.js';
+const $=s=>document.querySelector(s), root=$('#ui'), list=$('#list');
+document.documentElement.lang=lang();
+$('h1').textContent=T({ru:'Приёмы портнихи',en:'Dressmaking skills'});
+$('header p').textContent=T({ru:'Выбери любой приём. Прогресс игры сохранится.',en:'Try any skill. Your game save stays untouched.'});
+$('a').href='./?lang='+lang();
+$('a').textContent=T({ru:'Перейти в игру',en:'Play the game'});
+const audio=createAudio(), ui={press:(el,fn)=>el.addEventListener('click',fn)};
+function fit() {
+ const w=root.clientWidth,h=root.clientHeight;
+ root.style.setProperty('--w',w+'px');root.style.setProperty('--h',h+'px');
+ root.style.setProperty('--k',Math.min(w/390,h/650,1.14));
+}
+new ResizeObserver(fit).observe(root);fit();
+let active, frozen=0, away=0;
+const clock=()=>((frozen||performance.now())-away)/1000;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){frozen=performance.now();active?.cancelTechnique()}
+ else if(frozen){away+=performance.now()-frozen;frozen=0}
+});
+function frame() {
+ if(!active)return;
+ if(!frozen)active.update(0,clock());
+ requestAnimationFrame(frame);
+}
+async function run(order,b){
+ if(active)return;
+ audio.unlock();audio.play('tap');
+ const tool=createTechnique({core,audio,ui,haptic,practice:true},order,clock,()=>!!frozen);
+ active=tool;
+ requestAnimationFrame(frame);
+ const mark=await tool.result;
+ if(mark===order.technique)b.classList.add('played');
+ active=null;tool.leave();
+}
+for(const o of ORDERS){
+ if(!core.techniqueInfo(o)?.first)continue;
+ const tool=techniques[o.technique], b=document.createElement('button'), c=document.createElement('canvas');
+ c.width=c.height=320;tool.draw(c.getContext('2d'),tool.init(o.n),0);
+ const name=document.createElement('span'), tag=document.createElement('small');
+ name.textContent=T(tool.title);tag.textContent='№ '+o.n;b.dataset.level=o.n;
+ b.append(c,tag,name);list.append(b);b.addEventListener('click',()=>run(o,b));
+}
+window.__ready=true;
+</script>
+</body>
+</html>

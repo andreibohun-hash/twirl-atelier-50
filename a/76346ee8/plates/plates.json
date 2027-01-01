@@ -1,0 +1,107 @@
+{
+  "atelier": {
+    "horizon": 0.3,
+    "floorLine": 0.57,
+    "key": {
+      "color": "#ffdabc",
+      "az": -40,
+      "el": 42
+    },
+    "fill": {
+      "color": "#d2e2ff"
+    },
+    "rim": {
+      "color": "#ffd9bc"
+    },
+    "floor": {
+      "type": "wood",
+      "color": "#e9a77a",
+      "gloss": 0.26
+    },
+    "ambient": "#ffdcca"
+  },
+  "garden": {
+    "horizon": 0.3,
+    "floorLine": 0.57,
+    "key": {
+      "color": "#ffbb84",
+      "az": -40,
+      "el": 42
+    },
+    "fill": {
+      "color": "#b5ddff"
+    },
+    "rim": {
+      "color": "#ffba81"
+    },
+    "floor": {
+      "type": "stone",
+      "color": "#d89c8f",
+      "gloss": 0.34
+    },
+    "ambient": "#ffd9d6"
+  },
+  "opera": {
+    "horizon": 0.3,
+    "floorLine": 0.57,
+    "key": {
+      "color": "#ffd7af",
+      "az": -40,
+      "el": 42
+    },
+    "fill": {
+      "color": "#c9faff"
+    },
+    "rim": {
+      "color": "#ffebc3"
+    },
+    "floor": {
+      "type": "marble",
+      "color": "#935655",
+      "gloss": 0.53
+    },
+    "ambient": "#ffb5c7"
+  },
+  "ball": {
+    "horizon": 0.3,
+    "floorLine": 0.57,
+    "key": {
+      "color": "#ffeac9",
+      "az": -40,
+      "el": 42
+    },
+    "fill": {
+      "color": "#d5c7ff"
+    },
+    "rim": {
+      "color": "#fff3fa"
+    },
+    "floor": {
+      "type": "marble",
+      "color": "#aa97b4",
+      "gloss": 0.48
+    },
+    "ambient": "#cacbff"
+  },
+  "winter": {
+    "horizon": 0.3,
+    "floorLine": 0.57,
+    "key": {
+      "color": "#fff3de",
+      "az": -40,
+      "el": 42
+    },
+    "fill": {
+      "color": "#bfd1ff"
+    },
+    "rim": {
+      "color": "#d6d9ff"
+    },
+    "floor": {
+      "type": "ice",
+      "color": "#b4b1d3",
+      "gloss": 0.7
+    },
+    "ambient": "#e8e2ff"
+  }
+}
