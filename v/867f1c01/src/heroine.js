@@ -797,10 +797,14 @@ const A={
   seam:   arm(.439,-.838,.184, -82, 43,-7,5,.79, -1,4,9, .184,.19,.106,-8),
   pinch:  arm(.537,-.737,.17, -71, 52,-8,2,1.29, 1,0,9, .145,.126,.118,-12),
   skirt:  arm(.676,-.618,.155, -82, 38,-9,-5,1.12, 3,2,7, .086,.118,.1,-8),
-  // На примерке свободная кисть опускается к шву или подхватывает юбку.
-  // В профиль локоть остаётся позади запястья, пальцы направлены вперёд.
-  drape:     arm(.353,-.841,.272, -80, 31,-8,8,1.04, 0,3,7, .206,.162,.083,-7),
-  sweep:     arm(.672,-.586,.36, -103, 26,-9,-3,.72, 2,1,6, .10,.11,.041,-9),
+  // Стойки у зеркала. Одна рука свободно падает вдоль силуэта, другая
+  // едва касается юбки или локона. У широкой юбки отходим от шва наружу.
+  fall:   arm(.165,-.949,.03, -80, 46,-6,5,1.44, -3,1,7, .245,.146,.119,-8),
+  slip:   arm(.274,-.913,-.191, -81, 43,-2,7,1.19, -2,-5,9, .228,.186,-.042,-6),
+  fold:   arm(.203,-.763,.184, -77, 54,-10,3,1.27, -2,4,8, .07,.094,.048,-7),
+  gather: arm(.158,-.81,.155, -78, 46,-8,7,1.44, -1,5,8, .16,.068,.015,-7),
+  glide:  arm(.205,-.555,.104, -61, 55,-13,4,1.45, -1,3,8, .075,.074,.053,-8),
+  hem:    arm(.329,-.892,-.139, -71, 44,-6,9,1.19, -1,-3,6, .202,.213,-.041,-15),
   // У головы пальцы касаются по-настоящему: локон, висок, щека, коса. Подобрано по сетке головы каждой:
   // лицо открыто, ладонь к голове, локоть не сложен сильнее, чем у живой руки.
   // К локону подходим спереди. С локтем за спиной запястье приходилось
@@ -888,11 +892,11 @@ function stance(shift,yaw,roll, torso,head, L,R, left,right, move=0){
 const STANCES={
   iris:{
     // Нетерпение: у шва, локон, на носке, за оба края, «уже?».
-    idle1:stance( 52,-12, 4, [ 6,-29,-4],[ 1, 4,-10], 'trail','pinch','firm','spring', 0),
-    idle2:stance( 50,-15, 5, [ 2,-24,-6],[-3,-7,  8], 'irisCurl','loose','firm','firm', 1),
-    idle3:stance(-57, 14,-5, [-2, 24, 7],[-2, 7, -6], 'trail','sweep','point','firm',1),
-    idle4:stance(-49,  9,-4, [ 3, 18, 5],[ 3,-4, 10], 'skirt','pinch','firm','firm',1),
-    idle5:stance( 56,-12, 4, [-3,-28,-5],[ 1, 8,  7], 'loose','seam','firm','tap',1),
+    idle1:stance( 52,-12, 4, [ 6,-29,-4],[ 1, 4,-10], 'slip','fall','firm','spring', 0),
+    idle2:stance( 50,-15, 5, [ 2,-24,-6],[-3,-7,  8], 'irisCurl','fall','firm','firm', 1),
+    idle3:stance(-57, 14,-5, [-2, 24, 7],[-2, 7, -6], 'gather','slip','point','firm',1),
+    idle4:stance(-49,  9,-4, [ 3, 18, 5],[ 3,-4, 10], 'fall','irisHair','firm','firm',-1),
+    idle5:stance( 56,-12, 4, [-3,-28,-5],[ 1, 8,  7], 'hem','fold','firm','tap',1),
     rest1:stance( 55,-13, 5, [ 5,-23,-6],[ 0, 3,-11], 'irisHeart','irisBelt','firm','tap',0),
     rest2:stance( 48, -9, 4, [-1,-18,-4],[-3,13,  9], 'irisTemple','irisBelt','firm','firm',1),
     rest3:stance(-59, 15,-4, [ 2, 28, 6],[ 1,-6,  6], 'irisBelt','side','spring','firm',1),
@@ -912,11 +916,11 @@ const STANCES={
   },
   yuna:{
     // Сдержанные длинные линии, закрытый локоть и точные касания.
-    idle1:stance(-51, 13,-4, [ 1, 27, 4],[ 3,-4, -6], 'loose','yunaEar','front','close',-1),
-    idle2:stance(-43, 11,-3, [ 0, 19, 5],[ 2, 8,  6], 'reach','trail','close','close',0),
-    idle3:stance( 53,-12, 4, [-2,-23,-4],[ 1,-5,  5], 'seam','trail','close','line',1),
-    idle4:stance( 46,-17, 4, [ 1,-28,-5],[ 3, 3, -6], 'yunaLock','drape','close','close',1),
-    idle5:stance(-52, 14,-4, [ 3, 23, 4],[ 0,-7,  4], 'pinch','sweep','cross','close',1),
+    idle1:stance(-51, 13,-4, [ 1, 27, 4],[ 3,-4, -6], 'fall','yunaEar','front','close',-1),
+    idle2:stance(-43, 11,-3, [ 0, 19, 5],[ 2, 8,  6], 'gather','slip','close','close',0),
+    idle3:stance( 53,-12, 4, [-2,-23,-4],[ 1,-5,  5], 'hem','fold','close','line',1),
+    idle4:stance( 46,-17, 4, [ 1,-28,-5],[ 3, 3, -6], 'yunaLock','fall','close','close',1),
+    idle5:stance(-52, 14,-4, [ 3, 23, 4],[ 0,-7,  4], 'glide','hem','cross','close',1),
     rest1:stance(-43, 11,-4, [ 1, 17, 4],[ 2, 2, -6], 'yunaOver','yunaUnder','close','close',0),
     rest2:stance( 54,-12, 4, [ 0,-19,-4],[ 0,-8,  6], 'yunaCheek','yunaWrap','close','cross',1),
     rest3:stance( 46,-17, 4, [-2,-29,-5],[ 1, 1, -3], 'trail','yunaPearl','close','close',-1),
@@ -936,11 +940,11 @@ const STANCES={
   },
   amara:{
     // Поднятый подбородок, сильное бедро, длинная линия противоположного плеча.
-    idle1:stance( 60,-12, 6, [-4,-26,-7],[-6, 4,  5], 'sweep','trail','stage','step',-1),
-    idle2:stance( 54,-16, 5, [-3,-30,-5],[-5,-8, -6], 'loose','low','stage','stage',1),
-    idle3:stance(-56, 14,-5, [-3, 26, 7],[-5, 5, -7], 'skirt','side','off','stage',1),
-    idle4:stance(-52, 18,-5, [-2, 31, 6],[-6,-4,  4], 'fan','pinch','stage','stage',-1),
-    idle5:stance( 61,-14, 6, [-4,-28,-6],[-6, 7,  7], 'amaraBraid','seam','stage','front',1),
+    idle1:stance( 60,-12, 6, [-4,-26,-7],[-6, 4,  5], 'hem','fold','stage','step',-1),
+    idle2:stance( 54,-16, 5, [-3,-30,-5],[-5,-8, -6], 'slip','fall','stage','stage',1),
+    idle3:stance(-56, 14,-5, [-3, 26, 7],[-5, 5, -7], 'fall','amaraTemple','off','stage',1),
+    idle4:stance(-52, 18,-5, [-2, 31, 6],[-6,-4,  4], 'glide','slip','stage','stage',-1),
+    idle5:stance( 61,-14, 6, [-4,-28,-6],[-6, 7,  7], 'amaraBraid','fall','stage','front',1),
     rest1:stance( 60,-13, 6, [-3,-28,-8],[-6, 2,  5], 'amaraWrap','amaraPearl','stage','step',-1),
     rest2:stance( 57,-12, 6, [-4,-21,-6],[-6, 9, -4], 'amaraUnder','amaraOver','stage','stage',0),
     rest3:stance(-57, 14,-6, [-2, 28, 7],[-7,-1, -5], 'reach','amaraBelt','front','stage',1),
@@ -1025,7 +1029,7 @@ function gesture(g,p,s,t) {
   }else if(g.fidget>0&&row.move===s){
     // Уже поднятая рука трогает прядь, опущенная ведёт вдоль бокового шва.
     const k=g.fidget,high=a.y>-.13;
-    p.hand.x+=k*(high?-.018:.04);p.hand.y+=k*(high?.049:.072);
+    p.hand.x+=k*(high?-.018:.008);p.hand.y+=k*(high?.049:.043);
     p.hand.z+=k*(high?.018:.045);p.wrist.z+=k*(high?.083:-.069);
     p.angles.z+=k*(high?.22:-.13);
     if(a.touch.w){p.touch.y+=.021*k*a.stroke;p.touch.z-=.013*k*a.stroke;}

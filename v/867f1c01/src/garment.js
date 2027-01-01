@@ -167,7 +167,12 @@ function* build({ stage, M, heroine }, ahead = false) {
   const laidOn = () => { const v = state !== 'none' && group.visible; on.top = v && (!!old.bodice || veil('bodice', 1) >= 1); on.low = v && (!!old.skirt || veil('skirt', hips()) >= 1); return on; };
   function cover() {
     laidOn(); if (hero && hero.cover) { if (on.top) { const k = shoulderOf(D), R = (y, u) => bodice.r(y, u); for (let i = 0; i < 64; i++) NECK[i] = neckHeight(i / 64, D.w, D.neckDepth, k, body.L, R) - .012; } COV.top = on.top ? NECK : null; COV.bottom = on.low ? hemOf(D.len, body.L).y : null; COV.sleeve = on.top ? D.sleeve : 0; COV.drop = D.drop; hero.cover(COV); }
-    if (hero && hero.arms) hero.arms(state === 'none' ? 0 : smooth(.35, 1, D.full) * (1 - .6 * D.flareAt));
+    if (hero && hero.arms) {
+      // Верхняя юбка и оборка от самой талии дают объём уже на высоте кистей.
+      const layers = hasOver() ? .85 : tiersOf(D)[0] === 0 ? .94 : 0;
+      const fullness = smooth(.35, 1, D.full) * (1 - .6 * D.flareAt);
+      hero.arms(state === 'none' ? 0 : Math.max(fullness, layers));
+    }
     if (hero && hero.calm) hero.calm(on.low ? smooth(.66, .36, hemOf(D.len, body.L).y) : 0);      // под длинной юбкой она переступает мягче: подол не разгоняется, край верхней юбки не заворачивается
   }
 
