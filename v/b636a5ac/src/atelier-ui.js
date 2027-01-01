@@ -3,7 +3,7 @@
 import { T } from './util.js';
 import { DESIGNER_FABRICS, DESIGNER_COLORS, DESIGNER_PRINTS, CLIENTS, byId } from './data.js';
 import { paintPrint } from './atelier-print.js';
-import { roomPreview, setRoom } from './atelier-room.js';
+import { roomPreview, seatSample, setRoom } from './atelier-room.js';
 import { atelier as A } from './core.js';
 import { shell } from './shell.js';
 
@@ -15,6 +15,19 @@ const TEXT = {
   waiting:{ru:'Мой свёрток на завтра',en:'Tomorrow’s parcel'},
   ready:{ru:'Новый заказ на твою ткань',en:'A commission for your print'},
   style:{ru:'Обставить ателье',en:'Decorate your studio'},
+  gift:{ru:'Подарок за заказ №{1}',en:'Gift for order #{1}'},
+  pick:{ru:'Выбери цвет мебели',en:'Choose a furniture colour'},
+  matching:{ru:'Пуф, консоль и зеркало',en:'A stool, a vanity and a mirror'},
+  install:{ru:'Поставить бесплатно',en:'Add for free'},
+  postpone:{ru:'Позже',en:'Later'},
+  roomDone:{ru:'Ателье готово!',en:'Your studio is ready!'},
+  fittings:{ru:'Здесь будут проходить все примерки.',en:'Every fitting will take place here.'},
+  compare:{ru:'Было',en:'Before'},
+  compareEnd:{ru:'Стало',en:'After'},
+  signSoon:{ru:'После заказа №{1} ты сможешь дать ателье имя.',en:'Name your studio after order #{1}.'},
+  signNow:{ru:'Дать ателье имя',en:'Name your studio'},
+  clientsNext:{ru:'К следующей клиентке',en:'Next client'},
+  retry:{ru:'Загрузить ещё раз',en:'Try loading again'},
   one:{ru:'Ещё одно платье до обложки!',en:'One more dress to the cover!'},
   issue:{ru:'Коллекция {1} · {2} из {3}',en:'Collection {1} · {2} of {3}'},
   debut:{ru:'Выбрать обложку',en:'Pick your cover'},
@@ -76,6 +89,7 @@ const icon = (id) => {
 };
 export function createAtelier({root,read,write,photo,day,advance,sound}) {
   let modal, page, exit, tab, index, look, colourId, pattern, extra, editing, name, style, stage, busy=false;
+  let nextAfterTour = false;
   const exposed = new Set();
   const dayState = () => A.parcel(read(),day());
   const btn = (cls, action, ...kids) => {
@@ -106,10 +120,11 @@ export function createAtelier({root,read,write,photo,day,advance,sound}) {
   function focus() {
     const s=read(), x=A.state(s), issue=A.issue(s);
     if(dayState()==='ready')return ['dye',TEXT.package];
+    if(A.introduction(s))return ['room',TEXT.style];
+    if(x.level===2 && A.roomReady(s) && s.count===A.rooms[2].at)return ['room',TEXT.signNow];
     if(s.count===issue.start+A.size)return ['album',TEXT.debut];
     if(issue.filled===A.size-1)return ['album',TEXT.one];
     if(x.briefs.length)return ['dye',TEXT.ready];
-    if(s.count===1 && dayState()==='free')return ['dye',TEXT.design];
     if(A.roomReady(s))return ['room',TEXT.style];
     if(dayState()==='free')return ['dye',TEXT.design];
     return x.pending.length ? ['dye',TEXT.waiting] : ['album',TEXT.mine];
@@ -131,11 +146,17 @@ export function createAtelier({root,read,write,photo,day,advance,sound}) {
     for(const b of root.querySelectorAll('.at-entry'))paintButton(b);
   }
   function entry(mode, launch) {
-    if(!read()?.count)return null;
+    if(!A.available(read()))return null;
     const b=btn('entry at-'+mode,()=>open(launch,mode==='desk'&&A.state(read()).pending.length?'dye':focus()[0]));paintButton(b);return b;
   }
   function close(action) {
     if (busy || !modal) return false;
+    if (tab==='intro' && A.introduction(read())) {
+      write(A.deferIntro(read()));
+      shell.event('atelier_intro',{tag:'later',param1:read().count});
+    }
+    if (!action && nextAfterTour) action='next';
+    nextAfterTour=false;
     modal.remove();modal=null;page=null;root.classList.remove('at-expanded');
     refresh();if(action)exit(action);return true;
   }
@@ -146,14 +167,17 @@ export function createAtelier({root,read,write,photo,day,advance,sound}) {
       || DESIGNER_FABRICS.find(f=>f.palette<3 && !x.pending.includes(f.id) && !x.briefs.includes(f.id));
     colourId=pick?.palette||0;pattern=pick?.print||0;extra=false;stage='';
   }
-  function open(launch, initial=focus()[0], slot) {
-    if(modal)return;
-    exit=launch;tab=initial;init();if (slot!=null)index=Math.floor(slot/A.size);exposed.clear();
+  function open(launch, initial=focus()[0], slot, advanceOnClose=false) {
+    if(modal || !A.available(read()))return;
+    nextAfterTour=advanceOnClose;
+    exit=launch;tab=initial==='room' && A.introduction(read())?'intro':initial;
+    init();if (slot!=null)index=Math.floor(slot/A.size);exposed.clear();
     modal=el('section','modal');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
     root.append(modal);root.classList.add('at-expanded');draw();shell.event('atelier_open',{tag:tab,param1:read().count});
   }
   function draw() {
     if(!modal)return;
+    if(tab==='intro')return tour();
     const s=read(),x=A.state(s);
     const tabs=block('tabs',...names.map(n=>{
       const b=select(btn('tab',()=>{ if(tab!==n){tab=n;init();draw();} },icon(n),T(TEXT[n])),tab===n);
@@ -165,6 +189,72 @@ export function createAtelier({root,read,write,photo,day,advance,sound}) {
     const contents={album:journal,room:room,dye:dye};
     contents[tab](s,x);
     page.append(btn('link at-back',()=>close(),T(TEXT.toGame)));
+  }
+  // Одно действие за раз. До подтверждения меняется только превью.
+  function tour() {
+    const host=modal, scene=canvas(945,1460), art=block('view',scene);
+    const kicker=el('small','intro-kicker',T(TEXT.gift,A.rooms[1].at));
+    const heading=title(T(TEXT.mine)), top=block('intro-head',kicker,heading);
+    const later=btn('later',()=>close(),T(TEXT.postpone));
+    const compare=btn('compare',()=>showBefore(!before),T(TEXT.compare));
+    compare.hidden=true;
+    art.append(top,later,compare);
+    const panel=block('intro-panel'), choices=block('sets');
+    let picked=-1,before=false,confirmed=false,revision=0;
+    const apply=btn('main',install,T(TEXT.install));apply.disabled=true;
+    for(let i=0;i<2;i++){
+      const sample=canvas(240,214);
+      seatSample(sample,i);
+      const b=select(btn('set',()=>pick(i),sample,el('b','finish',T(TEXT.styles[i]))),false);
+      b.style.setProperty('--sw',i?'#136b5c':'#ad405c');
+      choices.append(b);
+    }
+    const prompt=title(T(TEXT.pick));
+    panel.append(prompt,note(T(TEXT.matching)),choices,apply);
+    page=block('page at-intro',art,panel);host.replaceChildren(page);
+    roomPreview(scene,{level:1},0);
+    function showBefore(was) {
+      before=was;
+      compare.textContent=T(was?TEXT.compareEnd:TEXT.compare);
+      if (!confirmed) apply.disabled=was;
+      render();
+    }
+    async function render() {
+      const rev=++revision;
+      if(!confirmed)apply.disabled=true;
+      const ok=await roomPreview(scene,{level:before?1:2,style:picked},0);
+      if(modal!==host || tab!=='intro' || rev!==revision)return;
+      if(!confirmed) {
+        apply.disabled=before;
+        apply.textContent=T(ok?TEXT.install:TEXT.retry);
+        compare.hidden=!ok;
+        apply.classList.toggle('at-retry',!ok);
+      }
+      if(ok && !before){
+        art.classList.remove('arranged');void art.offsetWidth;art.classList.add('arranged');
+      }
+    }
+    function pick(i) {
+      if(confirmed)return;
+      picked=i;
+      [...choices.children].forEach((b,j)=>select(b,j===i));
+      choices.classList.add('picked');
+      showBefore(false);
+    }
+    async function install() {
+      if(confirmed || before || picked<0)return;
+      if(apply.classList.contains('at-retry'))return render();
+      apply.disabled=true;
+      if(!await commit(s=>A.furnish(s,2,picked,''),'atelier_room',null,'2'))return;
+      if(host!==modal || tab!=='intro')return;
+      confirmed=true;later.remove();
+      kicker.textContent=T(TEXT.styles[picked]);heading.textContent=T(TEXT.roomDone);
+      art.classList.add('installed');
+      const next=btn('main',()=>close(),T(nextAfterTour?TEXT.clientsNext:TEXT.toGame));
+      const design=btn('link',()=>{tab='dye';init();draw();},icon('dye'),T(TEXT.design));
+      panel.replaceChildren(title(T(TEXT.fittings)),note(T(TEXT.signSoon,A.rooms[2].at)),next,design);
+      shell.event('atelier_intro',{tag:'installed',param1:picked});
+    }
   }
   function journal(s,x) {
     const v=A.issue(s,index), j=look??v.lead, current=v.cards[j];
@@ -187,7 +277,7 @@ export function createAtelier({root,read,write,photo,day,advance,sound}) {
     if(A.lanterns(s)&&current&&!s.draft)page.append(btn('main',()=>close({shoot:current.id,slot:v.start+j}),T(TEXT.shoot)));
   }
   function room(s,x) {
-    const level=editing?x.level:Math.min(A.rooms.length,x.level+1), item=A.rooms[level-1], locked=s.count<item.at;
+    const level=editing?x.level:Math.min(A.rooms.length,x.level+1), item=A.rooms[level-1], locked=level>x.level&&s.count<item.at;
     page.append(el('small','kicker',T(TEXT.level,level,A.rooms.length)),title(T(item.title)));
     const c=canvas(720,920);page.append(block('frame',c),pips(level,A.rooms.length));
     const preview=()=>roomPreview(c,{level,style,name:A.label(name)||base});
@@ -261,8 +351,10 @@ export function createAtelier({root,read,write,photo,day,advance,sound}) {
     if(extra||x.briefs.length)page.append(btn('link',()=>{extra=false;stage='';draw();},T(extra?TEXT.waiting:TEXT.stitch)));
   }
   let last=day();
-  const wake=()=>{ if(day()!==last){last=day();extra=false;refresh();draw();} };
+  const wake=()=>{ if(day()!==last){last=day();extra=false;refresh();if(tab!=='intro')draw();} };
   document.addEventListener('visibilitychange',wake);setInterval(wake,30000);
   refresh();
-  return {entry,open,back:()=>close(),get visible(){return !!modal;}};
+  return {entry,open,back:()=>close(),get visible(){return !!modal;},
+    get firstGift(){return A.introduction(read()) && read().count===A.rooms[1].at;},
+    gift:done=>open(done,'room',null,true)};
 }

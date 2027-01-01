@@ -2,6 +2,7 @@
 // значения в каждом вызове. Границы включены. Невалидный ответ или ошибка одного
 // запроса возвращают его же буквальное значение по умолчанию, без второго запроса.
 import { CFG } from './core.js';
+import { rooms } from './atelier-core.js';
 import { ORDERS, FABRICS, TRIMS, DECOR } from './data.js';
 
 const defaults = { config: { get: (_, value) => value } };
@@ -54,6 +55,47 @@ export function applyRemote(sdk) {
   story.get('lanterns').coins = integer(pf => pf.config.get("coins_per_heart_lanterns", 75), 1, 200); // Фонарики, монет за сердце.
   story.get('snow').coins = integer(pf => pf.config.get("coins_per_heart_snow", 85), 1, 200); // Снег, монет за сердце.
   story.get('crown').coins = integer(pf => pf.config.get("coins_per_heart_crown", 95), 1, 200); // Корона, монет за сердце.
+  story.get('key').coins = integer(pf => pf.config.get("coins_per_heart_key", 96), 1, 200); // Заказ 10.
+  story.get('wings').coins = integer(pf => pf.config.get("coins_per_heart_wings", 98), 1, 200); // Заказ 11.
+  story.get('ivy').coins = integer(pf => pf.config.get("coins_per_heart_ivy", 98), 1, 200); // Заказ 12.
+  story.get('echo').coins = integer(pf => pf.config.get("coins_per_heart_echo", 99), 1, 200); // Заказ 13.
+  story.get('score').coins = integer(pf => pf.config.get("coins_per_heart_score", 100), 1, 200); // Заказ 14.
+  story.get('picnic').coins = integer(pf => pf.config.get("coins_per_heart_picnic", 100), 1, 200); // Заказ 15.
+  story.get('council').coins = integer(pf => pf.config.get("coins_per_heart_council", 101), 1, 200); // Заказ 16.
+  story.get('coda').coins = integer(pf => pf.config.get("coins_per_heart_coda", 102), 1, 200); // Заказ 17.
+  story.get('stall').coins = integer(pf => pf.config.get("coins_per_heart_stall", 103), 1, 200); // Заказ 18.
+  story.get('curtain').coins = integer(pf => pf.config.get("coins_per_heart_curtain", 104), 1, 200); // Заказ 19.
+  story.get('orchard').coins = integer(pf => pf.config.get("coins_per_heart_orchard", 105), 1, 200); // Заказ 20.
+  story.get('fan').coins = integer(pf => pf.config.get("coins_per_heart_fan", 106), 1, 200); // Заказ 21.
+  story.get('chorus').coins = integer(pf => pf.config.get("coins_per_heart_chorus", 107), 1, 200); // Заказ 22.
+  story.get('audition').coins = integer(pf => pf.config.get("coins_per_heart_audition", 108), 1, 200); // Заказ 23.
+  story.get('usher').coins = integer(pf => pf.config.get("coins_per_heart_usher", 109), 1, 200); // Заказ 24.
+  story.get('whisper').coins = integer(pf => pf.config.get("coins_per_heart_whisper", 110), 1, 200); // Заказ 25.
+  story.get('baton').coins = integer(pf => pf.config.get("coins_per_heart_baton", 111), 1, 200); // Заказ 26.
+  story.get('singalong').coins = integer(pf => pf.config.get("coins_per_heart_singalong", 112), 1, 200); // Заказ 27.
+  story.get('humming').coins = integer(pf => pf.config.get("coins_per_heart_humming", 113), 1, 200); // Заказ 28.
+  story.get('twilight').coins = integer(pf => pf.config.get("coins_per_heart_twilight", 114), 1, 200); // Заказ 29.
+  story.get('rain').coins = integer(pf => pf.config.get("coins_per_heart_rain", 115), 1, 200); // Заказ 30.
+  story.get('snag').coins = integer(pf => pf.config.get("coins_per_heart_snag", 116), 1, 200); // Заказ 31.
+  story.get('drops').coins = integer(pf => pf.config.get("coins_per_heart_drops", 117), 1, 200); // Заказ 32.
+  story.get('tickets').coins = integer(pf => pf.config.get("coins_per_heart_tickets", 118), 1, 200); // Заказ 33.
+  story.get('auction').coins = integer(pf => pf.config.get("coins_per_heart_auction", 119), 1, 200); // Заказ 34.
+  story.get('bid').coins = integer(pf => pf.config.get("coins_per_heart_bid", 120), 1, 200); // Заказ 35.
+  story.get('rush').coins = integer(pf => pf.config.get("coins_per_heart_rush", 121), 1, 200); // Заказ 36.
+  story.get('rafters').coins = integer(pf => pf.config.get("coins_per_heart_rafters", 122), 1, 200); // Заказ 37.
+  story.get('maestra').coins = integer(pf => pf.config.get("coins_per_heart_maestra", 123), 1, 200); // Заказ 38.
+  story.get('garlands').coins = integer(pf => pf.config.get("coins_per_heart_garlands", 124), 1, 200); // Заказ 39.
+  story.get('company').coins = integer(pf => pf.config.get("coins_per_heart_company", 125), 1, 200); // Заказ 40.
+  story.get('heirloom').coins = integer(pf => pf.config.get("coins_per_heart_heirloom", 126), 1, 200); // Заказ 41.
+  story.get('snowdrops').coins = integer(pf => pf.config.get("coins_per_heart_snowdrops", 127), 1, 200); // Заказ 42.
+  story.get('duet').coins = integer(pf => pf.config.get("coins_per_heart_duet", 128), 1, 200); // Заказ 43.
+  story.get('layout').coins = integer(pf => pf.config.get("coins_per_heart_layout", 129), 1, 200); // Заказ 44.
+  story.get('bouquet').coins = integer(pf => pf.config.get("coins_per_heart_bouquet", 130), 1, 200); // Заказ 45.
+  story.get('poster').coins = integer(pf => pf.config.get("coins_per_heart_poster", 131), 1, 200); // Заказ 46.
+  story.get('overture').coins = integer(pf => pf.config.get("coins_per_heart_overture", 132), 1, 200); // Заказ 47.
+  story.get('footlights').coins = integer(pf => pf.config.get("coins_per_heart_footlights", 133), 1, 200); // Заказ 48.
+  story.get('ribbon').coins = integer(pf => pf.config.get("coins_per_heart_ribbon", 135), 1, 200); // Заказ 49.
+  story.get('jubilee').coins = integer(pf => pf.config.get("coins_per_heart_jubilee", 145), 1, 200); // Заказ 50.
   CFG.freeCoins = integer(pf => pf.config.get("coins_per_heart_free", 90), 1, 200); // Верхняя ставка мастерской за сердце.
 
   CFG.tips = integer(pf => pf.config.get("hands_tip_coins", 12), 0, 100); // Чаевые за точные руки, максимум.
@@ -62,6 +104,24 @@ export function applyRemote(sdk) {
   CFG.turns.tips.old = integer(pf => pf.config.get("restyle_tip_coins", 4), 0, 100); // Чаевые за переделку.
   CFG.turns.tips.last = integer(pf => pf.config.get("cloth_tip_coins", 7), 0, 100); // Чаевые за точный расход отреза.
   CFG.turns.tips.guess = integer(pf => pf.config.get("guess_tip_coins", 6), 0, 100); // Чаевые за отгадку.
+  CFG.techniqueBonus = integer(pf => pf.config.get("technique_bonus_coins", 18), 0, 100); // Доплата за приём, выполненный без помощницы.
+
+  // После скольких сдач открыть ателье и каждую следующую комнату.
+  // При нарушении порядка откатываем всю последовательность, сохраняя остальные настройки.
+  const gates = [
+    pf => pf.config.get("atelier_unlock_after", 5),
+    pf => pf.config.get("atelier_room_3_unlock_after", 6),
+    pf => pf.config.get("atelier_room_4_unlock_after", 8),
+    pf => pf.config.get("atelier_room_5_unlock_after", 10),
+    pf => pf.config.get("atelier_room_6_unlock_after", 15),
+  ];
+  const thresholds = gates.map(get => integer(get, 1, 50));
+  const ordered = thresholds.every((at, i) => !i || at > thresholds[i - 1]);
+  gates.forEach((get, i) => { rooms[i + 1].at = ordered ? thresholds[i] : get(defaults); });
+  rooms[2].cost = integer(pf => pf.config.get("atelier_room_3_price", 75), 1, 2000); // Своя вывеска.
+  rooms[3].cost = integer(pf => pf.config.get("atelier_room_4_price", 220), 1, 2000); // Светлый салон.
+  rooms[4].cost = integer(pf => pf.config.get("atelier_room_5_price", 500), 1, 2000); // Парижский бутик.
+  rooms[5].cost = integer(pf => pf.config.get("atelier_room_6_price", 950), 1, 2000); // Дом моды.
 
   const ease = decimal(pf => pf.config.get("hands_forgiveness", 1.0), 0.6, 1.6); // Общий множитель допусков реза и шва. Больше — легче.
   const blade = decimal(pf => pf.config.get("cut_tolerance_mm", 1.2), 0.6, 2.4); // Идеальный рез, отклонение от линии в мм до множителя.

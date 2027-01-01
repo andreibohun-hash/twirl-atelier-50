@@ -5,6 +5,8 @@ import { TAU, clamp, smooth, damp, log } from './util.js';
 import { hasSleeve, sleeveSpan, shoulderOf, neckHeight } from './garment-form.js';
 
 const CFG = {
+  // Для рук — наибольший сгиб локтя в градусах и скорости вращения (рад/с).
+  arm: { bend:144, upper:8, fore:13, wrist:7 },
   duration: { look:1.9, happy:1.7, wow:1.6, curtsy:2 },
   waveRate: Math.PI*112/60, // два удара (112 в минуту) на полный взмах
   walk:1.16, stride:1.16, // м/с и расстояние за два шага в reveal
@@ -508,12 +510,13 @@ const mix=(x,y,k)=>x+(y-x)*k;
 
 // Две кости, заданный полюс сгиба. Цель в системе таза или грудной клетки.
 // Решаем локально, до обновления matrixWorld. В кадре нет проходов по скелету на сустав.
-function chain(root,mid,end) {
+function chain(root,mid,end,bendLimit=180) {
   const upper=mid.position.clone(),lower=end.position.clone(),a=upper.length(),b=lower.length();
+  const near=sqrt(a*a+b*b+2*a*b*cos(bendLimit*RAD))+1e-5;
   upper.normalize(); lower.normalize();
   const axis=new V(), bend=new V(), u=new V(), v=new V(),qa=new Q(),qb=new Q(),turn=new Q();
   return {length:a+b,solve(offset,pole,parent,roll=0,twist=0,orient=null){
-    const d=clamp(offset.length(),abs(a-b)+1e-5,a+b-.00001);
+    const d=clamp(offset.length(),near,a+b-.00001);
     axis.copy(offset).normalize();
     bend.copy(pole).addScaledVector(axis,-pole.dot(axis)).normalize();
     const along=(a*a+d*d-b*b)/(2*d);
@@ -565,11 +568,43 @@ function shoe(mesh,foot) {
   return {height,roll,pivotX:-c*x-s*z,pivotZ:s*x-c*z};
 }
 
+// При смене опоры пальцев решение IK может резко повернуться. Ограничиваем
+// путь за секунду, сохраняя длину костей. Сгиб и осевой поворот раздельны:
+// кратчайший путь между полными вращениями может пройти через вывернутый локоть.
+function armMotion(arm,fore,hand){
+  const axis=fore.position.clone().normalize(),bind=new Q().setFromUnitVectors(axis,hand.position.clone().normalize());
+  const inverse=bind.clone().invert(),swing=new Q(),turn=new Q();
+  const lastArm=new Q(),lastBend=new Q(),lastHand=new Q();
+  let lastTwist=0;
+  return dt=>{
+    swing.multiplyQuaternions(fore.quaternion,bind);
+    if(swing.w<0)swing.set(-swing.x,-swing.y,-swing.z,-swing.w);
+    const twist=2*Math.atan2(axis.x*swing.x+axis.y*swing.y+axis.z*swing.z,swing.w);
+    swing.multiply(turn.setFromAxisAngle(axis,-twist));
+    const arc=Math.acos(clamp(lastBend.dot(swing),-1,1));
+    const step=dt==null?1:min(1,dt*CFG.arm.upper/max(1e-6,lastArm.angleTo(arm.quaternion)),
+      dt*CFG.arm.fore/max(1e-6,2*arc+abs(twist-lastTwist)));
+    if(step<1){
+      arm.quaternion.copy(lastArm.slerp(arm.quaternion,step));
+      // Оба сгиба меньше 180°. Остаёмся в этой полусфере и на всей дуге,
+      // даже если для этого надо сначала распрямить руку.
+      if(arc>1e-6){
+        const a=sin(arc*(1-step))/sin(arc),b=sin(arc*step)/sin(arc);
+        swing.set(a*lastBend.x+b*swing.x,a*lastBend.y+b*swing.y,a*lastBend.z+b*swing.z,a*lastBend.w+b*swing.w);
+      }
+      fore.quaternion.copy(swing).multiply(turn.setFromAxisAngle(axis,mix(lastTwist,twist,step))).multiply(inverse);
+    }
+    if(dt!=null)hand.quaternion.copy(lastHand.rotateTowards(hand.quaternion,CFG.arm.wrist*dt));
+    lastTwist=mix(lastTwist,twist,step);
+    lastArm.copy(arm.quaternion);lastBend.copy(swing);lastHand.copy(hand.quaternion);
+  };
+}
+
 function limb(mesh,b,key,roll,fit) {
   const sign=key==='L'?1:-1;
   const thigh=b['thigh'+key],shin=b['shin'+key],foot=b['foot'+key];
   const shoulder=b['shoulder'+key],arm=b['arm'+key],fore=b['fore'+key],hand=b['hand'+key];
-  const leg=chain(thigh,shin,foot),reach=chain(arm,fore,hand),sole=shoe(mesh,foot);
+  const leg=chain(thigh,shin,foot),reach=chain(arm,fore,hand,CFG.arm.bend),sole=shoe(mesh,foot);
   const a=new V(),pole=new V(),axis=new V(),anchor=new V(),spot=new V(),goal=new V(),drift=new V(),tip=new V(),push=new V(),lead=new V(),end=new Q(),e=new THREE.Euler();
   // Базис ладони строится по пястным костям, а не по осям модели.
   // Это сохраняет направление сгиба пальцев при разном развороте исходных рук.
@@ -597,7 +632,7 @@ function limb(mesh,b,key,roll,fit) {
     const spread=j===1?sign*sweep[i]-fan:0;
     digits.push({bone,curl,flex,spread});
   }
-  return {sole,
+  return {sole,follow:armMotion(arm,fore,hand),
     support(p,root,rot,level){
       const pitch=p.angles.x,yaw=p.angles.y;
       const dz=sole.roll(pitch),height=sole.height(sin(pitch),cos(pitch));
@@ -744,8 +779,8 @@ function arm(x,y,z, bend, twist,flex,tip,grip, lift,front,roll, dx=0,dy=0,dz=0,d
 }
 // Рука у головы: touch — где на голове лежат кончики указательного и среднего, мм от её сустава, X наружу.
 const FREE=new THREE.Vector4(.09,.08,0,0);
-function near(a,x,y,z){
-  a.touch=new THREE.Vector4(x,y,z,1000).multiplyScalar(.001);return a;
+function near(a,x,y,z,stroke=1){
+  a.touch=new THREE.Vector4(x,y,z,1000).multiplyScalar(.001);a.stroke=stroke;return a;
 }
 // Рука на теле: belt — где лежат те же кончики, мм от сустава поясницы, X наружу. Вторая тройка — у широкой юбки.
 const ASIDE=new THREE.Vector4(0,0,0,0),NIL=new V();
@@ -765,24 +800,26 @@ const A={
   pinch:  arm(.537,-.737,.17, -71, 52,-8,2,1.29, 1,0,9, .145,.126,.118,-12),
   skirt:  arm(.676,-.618,.155, -82, 38,-9,-5,1.12, 3,2,7, .086,.118,.1,-8),
   // Спина и сложенные кисти.
-  back:   onto(arm(-.154,-.444,-.215, 47, -33,-30,-14,1.25, 0,-3,8, .016,.125,.023,5), -53,-31,-121, -60,40,-121),
-  clasp:  onto(arm(-.161,-.754,-.342, 26, 14,-29,-33,1.23, 0,-3,8, -.085,.29,-.017,1), -60,-90,-116, -60,41,-78),
+  back:   onto(arm(-.154,-.444,-.215, 40, -33,-20,-10,1.25, 0,-3,8, .016,.125,.023,5), -53,-31,-121, -60,40,-121),
+  clasp:  onto(arm(-.161,-.754,-.342, 26, 14,-18,-15,1.23, 0,-3,8, -.085,.29,-.017,1), -60,-90,-116, -60,41,-78),
   irisAway:  behind(-160),
   yunaAway:  behind(-158),
   amaraAway: behind(-171),
   // У головы пальцы касаются по-настоящему: локон, висок, щека, коса. Подобрано по сетке головы каждой:
   // лицо открыто, ладонь к голове, локоть не сложен сильнее, чем у живой руки.
-  irisCurl:   near(arm(.009,.318,-.293, -150, 99,14,-6,1.61, 3,14,13), 102,75,-13),
-  irisTemple: near(arm(.043,.431,.220, -204, -13,-1,19,.64, 5,-4,1), 97,126,0),
+  // К локону подходим спереди. С локтем за спиной запястье приходилось
+  // выворачивать, а плечо в проекции закрывало половину предплечья.
+  irisCurl:   near(arm(.13,.319,.117, -200, -36,-4,6,.95, 1,-2,4), 100,68,21,.45),
+  irisTemple: near(arm(.043,.431,.220, -214, -13,-1,19,.64, 5,-4,1), 97,126,0),
   irisHair:   near(arm(.059,.341,.141, -217, 19,19,27,1.46, 1,7,-9), 103,95,-15),
-  irisCheek:  near(arm(.177,.283,.118, -162, -67,2,14,1.56, 0,-8,0), 68,45,76),
-  yunaEar:    near(arm(-.071,.276,-.231, -153, 92,31,-1,.94, 0,-7,-8), 96,86,-14),
+  irisCheek:  near(arm(.184,.313,.126, -192, -34,-17,5,1.41, 1,4,7), 68,45,76),
+  yunaEar:    near(arm(.134,.384,-.024, -204, -42,-6,14,1.12, 1,4,4), 96,96,-10),
   yunaLock:   near(arm(.132,.325,-.022, -192, -87,22,14,1.34, 1,14,13), 94,123,-5),
   yunaHair:   near(arm(.093,.348,.072, -221, -1,-7,-10,1.36, 6,-4,13), 98,104,9),
   yunaCheek:  near(arm(.067,.170,.289, -174, -13,-3,18,1.56, -1,-9,-23), 83,47,74),
   amaraBraid: near(arm(.065,.408,-.065, -203, -99,22,-4,1.24, 0,3,-4), 105,124,-15),
   amaraTemple:near(arm(.092,.299,.253, -199, -8,-11,4,.91, 1,-2,10), 80,117,14),
-  amaraCheek: near(arm(.165,.267,.120, -157, -38,1,24,1.55, -1,-8,-7), 66,47,71),
+  amaraCheek: near(arm(.176,.315,.063, -183, -42,-22,5,1.50, 1,8,6), 66,47,71),
   // Ладонь на талии: пальцы лежат на лифе выше шва — ниже юбка в твирле взлетит. Тоже по сетке каждой.
   irisWaist:  arm(.096,-.342,.135, -56, 66,-2,7,.52, 1,-2,6),
   yunaWaist:  arm(.101,-.403,.048, -43, 71,-11,27,.93, 1,-2,6),
@@ -792,21 +829,21 @@ const A={
   yunaHip:    onto(arm(-.022,-.301,-.142, 45, 25,-28,9,.62, 1,-2,6), 2,64,-91),
   amaraHip:   onto(arm(.052,-.298,-.126, 44, 30,-21,-3,.63, 1,-2,6), 13,44,-88),
   irisBelt:   onto(arm(.079,-.413,.128, -69, 78,-24,9,.52, 1,-2,6), 41,102,124),
-  yunaBelt:   onto(arm(.136,-.464,.073, -63, 90,-33,28,.83, 1,-2,6), 52,90,130),
+  yunaBelt:   onto(arm(.136,-.464,.073, -63, 86,-24,21,.83, 1,-2,6), 52,90,130),
   // Перед корпусом: ладонь на сердце, пальцы у ключицы, рука поперёк талии. До тела — толщина платья и пальца.
-  irisHeart:  arm(-.038,-.126,.309, -112, 66,-35,-11,.57, 1,8,2),
-  yunaHeart:  arm(-.093,-.196,.39, -103, 73,-40,-5,.51, 1,8,2),
-  amaraHeart: arm(-.175,-.178,.4, -112, 63,-39,-21,.54, 1,8,2),
-  yunaPearl:  arm(.01,-.08,.271, -119, 53,-27,-22,.84, 1,8,2),
-  amaraPearl: arm(.034,-.054,.247, -122, 41,-42,-18,.47, 1,8,2),
+  irisHeart:  arm(-.060,-.125,.35, -95, 64,-24,1,.61, 3,3,5),
+  yunaHeart:  arm(-.093,-.196,.39, -103, 73,-27,-5,.51, 1,8,2),
+  amaraHeart: arm(-.163,-.163,.348, -97, 61,-18,-10,.56, 3,4,4),
+  yunaPearl:  arm(-.099,-.241,.346, -81, 52,-25,6,1.01, 1,8,4),
+  amaraPearl: arm(-.132,-.203,.35, -89, 42,-34,0,.79, 4,7,6),
   irisWrap:   onto(arm(-.01,-.356,.269, -75, 64,-8,-16,.62, 0,8,8), -7,87,133),
   yunaWrap:   onto(arm(-.068,-.416,.307, -65, 83,-16,-10,1.15, 0,8,8), -35,80,139),
   amaraWrap:  onto(arm(-.064,-.402,.298, -60, 75,-22,-10,.86, 0,8,8), -102,86,141),
   // Сложенные руки: Under прижата к корпусу, Over лежит на ней ладонью у локтя. Подобраны парой.
-  yunaUnder:  arm(-.307,-.454,.379, -44, 75,-29,-24,.96, 0,8,8),
-  yunaOver:   arm(-.322,-.375,.52, -75, 68,-24,-26,.57, 0,8,6),
-  amaraUnder: arm(-.285,-.24,.427, -93, 73,-33,-25,1.17, 0,8,8),
-  amaraOver:  arm(-.275,-.396,.464, -70, 96,-34,8,1.02, 0,8,6),
+  yunaUnder:  arm(-.282,-.403,.35, -29, 69,-10,-8,.99, 3,4,9),
+  yunaOver:   arm(-.309,-.373,.452, -59, 62,-6,-9,.58, 3,6,7),
+  amaraUnder: arm(-.267,-.255,.377, -74, 68,-16,-11,1.20, 3,6,8),
+  amaraOver:  arm(-.274,-.371,.453, -72, 77,-21,-5,1, 3,5,10),
   // Более крупный рисунок на снимке.
   palm:   arm(.51,-.175,.38, -157, 2,3,7,1.19, 4,6,-14),
   show:   arm(.629,-.315,.286, -120, 45,13,-12,.98, 3,6,2),
@@ -990,7 +1027,7 @@ function gesture(g,p,s,t) {
     const phi=g.greet,lead=cos(phi+.51),lag=cos(phi-.16);
     p.hand.x+=.143*style.wave*lead;p.hand.y-=.022*lead*lead;p.hand.z+=.022*sin(phi);
     p.shoulder.x+=.025*lead;p.angles.z+=.087*sin(phi-.41);
-    p.wrist.w=-s*style.wave*lag;
+    p.wrist.w=-s*min(style.wave,.30)*lag;
   }else if(g.name==='arms'){
     p.hand.y-=.027*wave;
   }else if(g.fidget>0&&row.move===s){
@@ -999,7 +1036,7 @@ function gesture(g,p,s,t) {
     p.hand.x+=k*(high?-.018:.04);p.hand.y+=k*(high?.049:.072);
     p.hand.z+=k*(high?.018:.045);p.wrist.z+=k*(high?.083:-.069);
     p.angles.z+=k*(high?.22:-.13);
-    p.touch.y+=.021*k;p.touch.z-=.013*k;
+    if(a.touch.w){p.touch.y+=.021*k*a.stroke;p.touch.z-=.013*k*a.stroke;}
   }
   if(g.curtsy>0&&s<0){
     p.foot.x+=.094*g.curtsy;
@@ -1179,6 +1216,9 @@ function swing(p,a,wa,u,spread){
   const fold=-D1.dot(F1)-VIA.fold;
   if(fold>0&&arc>0)F1.addScaledVector(D1,min(1,arc*4)*fold*1.6).normalize();
   h.copy(D1).multiplyScalar(UPPER).addScaledVector(F1,1-UPPER);
+  // По пути от талии к виску огибаем плечо снаружи.
+  const detour=arc*smooth(.57,.19,h.length());
+  h.x+=detour*.29;h.z+=detour*.13;
   const n=bone.copy(h).normalize(),k=D1.x+(D1.y*n.y+D1.z*n.z)/(1+n.x);
   p.angles.w=Math.atan2(D1.z-k*n.z,D1.y-k*n.y);p.elbow.set(D1.x,D1.y,D1.z,smooth(0,.3,arc));
   return arc*abs(via);
@@ -1329,6 +1369,7 @@ export async function loadHeroine(id,{stage}={}) {
   const travel=new V(),from=new V(),forward=new V();
   const levelFoot=new Q(),axisZ=new V(0,0,1);
   let start=0,now=0,rate=1,fade=0,done=null,spin=0,spread=0,moving=false,walkStart=null,runway=false,finishing=false,disposed=false;
+  let snapArms=true;
   // Два независимых цикла. play("idle") оставляет платье открытым для руки,
   // play("rest") разрешает свободные жесты. Именованная стойка остаётся для фото.
   let calm=0,landing=0,idle=-1,rest=-1,stanceName='idle1',until=0,next=style.rest,legs=0;
@@ -1362,8 +1403,9 @@ export async function loadHeroine(id,{stage}={}) {
     const changing=g.auto&&(name==='idle'||name==='rest');
     g.name=name;start=now;rate=max(.01,speed);
     fade=f?max(f,changing?style.cross:name==='wave'?.46:SNAPS.includes(name)?.32:.47):0;
+    if(!fade)snapArms=true;
     landing=0;
-    legs=name==='walk'?0:!f||name==='curtsy'?f:max(.97,fade);
+    legs=name==='walk'?fade:!f||name==='curtsy'?f:max(.97,fade);
     select(name);
     if(name==='walk'){
       moving=false;walkStart=null;from.copy(group.position);forward.set(0,0,1).applyQuaternion(group.quaternion);
@@ -1441,6 +1483,7 @@ export async function loadHeroine(id,{stage}={}) {
     b.neck.rotation.set(.318*a.x,.34*a.y,.32*a.z,'YXZ');
     b.head.rotation.set(.682*a.x,.66*a.y,.68*a.z,'YXZ');
     left.pose(p.left,hip,rot,level);right.pose(p.right,hip,rot,level);
+    left.follow(snapArms?null:dt);right.follow(snapArms?null:dt);snapArms=false;
     group.updateMatrixWorld(true);
     caps();
   }

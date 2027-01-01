@@ -86,6 +86,7 @@ const STORE = typeof __STORE__ !== 'undefined' && __STORE__;     // сборка
 /** Все строки интерфейса. Живые и короткие; имена тканей, мест и клиенток — в data.js. */
 const TEXT = {
   play:     { ru: 'Открыть ателье',           en: 'Open the atelier' },
+  furnish:  { ru: 'Обставить ателье',          en: 'Decorate your studio' },
   cont:     { ru: 'Продолжить',               en: 'Continue' },
   free:     { ru: 'Свободная мастерская',     en: 'Free atelier' },
   start:    { ru: 'За работу',                en: 'Let’s sew' },
@@ -1407,9 +1408,14 @@ export function createUI({ root, audio, haptic, M = null, core = null, save = nu
       // подарок и новый приём следующего заказа — одной строкой
       const skill = debut(core?.nextOrder?.(book() || {})).slice(0, 1), star = () => h('i', 'fresh', NEWLY), gifts = [...opened.slice(0, 3 - skill.length).map((id) => box('good', box('new1', swatch(id), maiden ? star() : null), text('span', '', twoLines(T(item(id)?.name))))), ...skill.map((id) => box('good', box('new1', h('div', 'swatch skill', craftIcon(id)), star()), text('span', '', twoLines(T(SKILLS[id])))))];
       const news = gifts.length ? box('news', text('p', 'cap2', T(TEXT.opened)), box('goods' + (gifts.length > 2 ? ' many' : ''), ...gifts)) : null;
-      const top = text('p', 'place', [T(byId(CLIENTS, order?.client)?.name), T(byId(SCENES, order?.scene)?.name)].filter(Boolean).join(' · ')), keep = was && saver(pg, 'twirl-atelier-before-after.jpg', 'pair', () => pairSheet({ order, before, photo, turn })), twirl = btn('quiet', svg('twirl') + `<span>${T(TEXT.again)}</span>`, () => go('again')), on1 = mainBtn(T(next.length ? TEXT.client : TEXT.next), () => go('next')), foot = box('foot', on1, keep ? box('duo', twirl, keep.el) : twirl);
-      if (next.length) { on1.classList.add('to-client'); on1.prepend(...next.slice(0, 2).map((id) => portrait(id))); }      // кто ждёт — на самой кнопке
-      if (maiden) { e.classList.add('maiden'); if (twice || goal1) stage.classList.add(twice ? 'hung2' : 'hung'); } e.append(...[maiden ? null : top, stage, row, rows, news, ui.atelier?.entry('result', action => answer(pg, action)), foot].filter(Boolean));
+      const gift = ui.atelier?.firstGift;
+      const top = text('p', 'place', [T(byId(CLIENTS, order?.client)?.name), T(byId(SCENES, order?.scene)?.name)].filter(Boolean).join(' · ')), keep = was && saver(pg, 'twirl-atelier-before-after.jpg', 'pair', () => pairSheet({ order, before, photo, turn })), twirl = btn('quiet', svg('twirl') + `<span>${T(TEXT.again)}</span>`, () => go('again')), on1 = mainBtn(T(gift ? TEXT.furnish : next.length ? TEXT.client : TEXT.next), () => {
+        if (pg.off) return;
+        if (!gift) return go('next');
+        hurry(); ui.atelier.gift(action => go(action));
+      }), foot = box('foot', on1, keep ? box('duo', twirl, keep.el) : twirl);
+      if (next.length && !gift) { on1.classList.add('to-client'); on1.prepend(...next.slice(0, 2).map((id) => portrait(id))); }      // кто ждёт — на самой кнопке
+      if (maiden) { e.classList.add('maiden'); if (twice || goal1) stage.classList.add(twice ? 'hung2' : 'hung'); } e.append(...[maiden ? null : top, stage, row, rows, news, gift ? null : ui.atelier?.entry('result', action => answer(pg, action)), foot].filter(Boolean));
       // Сердечки встают, пока их ждут, — меньше чем за секунду. Наливаются от каждой строки: искра летит из строки туда, где сейчас уровень; в конце — ровно res.hearts
       let level = 0, full = 0, over = false, rush = false; const k = Math.min(1, H3 / Math.max(1e-6, UI.share.wish * G.wish + UI.share.cut * (G.cut?.q ?? 0) + UI.share.seam * (G.seam?.q ?? 0)));   // округление вниз не отнимает налитое: доли чуть меньше
       const fill = (v, last) => { if (over || (v <= level && !last)) return; if (v > level) owe(hs[Math.min(2, Math.floor(v - 1e-6))], v); level = v; over = !!last; hs.forEach((x, i) => x.set(v - i)); while (full < 3 && v >= full + 1 - 1e-6) { const x = hs[full]; snd('heart', { n: full++ }); buzz('pop'); if (!rush) anim(x, [{ transform: 'none' }, { transform: 'scale(1.28)' }, { transform: 'none' }], 420, { delay: C.fill * .5, easing: EASE.back }); } };
@@ -1615,7 +1621,10 @@ export function createUI({ root, audio, haptic, M = null, core = null, save = nu
   const stampOf = (scene) => h('div', 'stamp', `<i><img src="${art('plates/' + scene + '.webp')}" alt="" decoding="async" draggable="false"></i>${POSTMARK}`);
   const whoOf = (order) => {
     const name = text('h2', '', T(byId(CLIENTS, order.client)?.name));
-    if (order.n >= 10 && !order.loop) name.append(text('span','story-count',T({ru:'{1}/{2}',en:'{1}/{2}'},order.n,ORDERS.length)));
+    if (order.n >= 10 && !order.loop) {
+      name.classList.add('numbered');
+      name.append(text('span','story-count',T({ru:'{1}/{2}',en:'{1}/{2}'},order.n,ORDERS.length)));
+    }
     const place = !order.n && !order.designer ? {ru:'Свободный заказ',en:'Free commission'} : byId(SCENES, order.scene)?.name;
     return box('who', name, text('p','where',T(place)));
   };

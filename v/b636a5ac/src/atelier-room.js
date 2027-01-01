@@ -67,7 +67,7 @@ export function paintPlate(base, decor, flipped, surface, signY = 272) {
 
 // Держим исходник только на время показа карточки. Менять образцы можно, пока грузится картинка.
 const previews = new WeakMap();
-export async function roomPreview(canvas, room) {
+export async function roomPreview(canvas, room, topY) {
   let item = previews.get(canvas);
   if (!item) {
     const img = new Image();
@@ -79,12 +79,28 @@ export async function roomPreview(canvas, room) {
   const [, props] = await Promise.all([item.loaded, furniture(room)]);
   if (item.room !== room || !canvas.width || !canvas.height) return;
   const g = canvas.getContext('2d'), h = Math.min(H, W * canvas.height / canvas.width);
-  const top = Math.max(0, 741 - h / 2);
+  const top = topY ?? Math.max(0, 741 - h / 2);
   g.save(); g.scale(canvas.width / W, canvas.height / h); g.translate(0, -top);
   if (item.img.naturalWidth) g.drawImage(item.img, 0, 0, W, H);
   else box(g, 0, 0, W, H, wash(g, 0, 0, W, H, '#fff3ce', '#dfa995', '#aa6d52'));
   if (room.level > 1) interior(g, { ...room, props }, 272, item.img, false);
   g.restore();
+  return room.level === 1 || !!props?.vanity;
+}
+
+// Образцы в первом знакомстве вырезаны из тех же рендеров, что и мебель в заказах.
+export async function seatSample(canvas, style) {
+  const { vanity } = await furniture({ level: 2, style });
+  if (!vanity) return;
+  const g=canvas.getContext('2d'), w=canvas.width, h=canvas.height;
+  g.drawImage(vanity, 0, 704, 334, 300, 0, 0, w, h);
+  // Тень на паркете выходит за пределы вырезки. Растворяем её у краёв карточки.
+  g.save();
+  g.globalCompositeOperation='destination-in';
+  box(g,0,0,w,h,wash(g,0,0,w,0,'#0000','#000','#000','#000','#000','#000','#000','#000','#0000'));
+  const bottom=g.createLinearGradient(0,.81*h,0,h);
+  bottom.addColorStop(0,'#000'); bottom.addColorStop(1,'#0000');
+  box(g,0,0,w,h,bottom);g.restore();
 }
 
 function stops(gradient, colors) {

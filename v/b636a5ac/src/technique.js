@@ -47,7 +47,8 @@ export function createTechnique(ctx, order, clock, paused) {
   const meta = el('div','meta'), bar = el('div','bar'), fill = el('i','fill');
   meta.append(el('span','num',T(COPY.level, order.n, info.total)), el('span','badge',T(info.first ? COPY.first : COPY.practice)));
   const work = el('div','work'), board = el('canvas','board'), hand = el('img','hand');
-  const label = el('p','hint',hint), message = el('p','message',T(ctx.practice ? COPY.try : COPY.tip,info.bonus));
+  const paid = !ctx.practice && info.bonus > 0;
+  const label = el('p','hint',hint), message = el('p','message',ctx.practice ? T(COPY.try) : paid ? T(COPY.tip,info.bonus) : '');
   hand.src = new URL('../../../a/cc7854e4/ui/hand_point.webp',import.meta.url).href; hand.alt = ''; hand.hidden = true;
   board.width = board.height = 640; board.setAttribute('aria-label',hint);
   const g = board.getContext('2d');
@@ -68,7 +69,7 @@ export function createTechnique(ctx, order, clock, paused) {
   }
   function finish() {
     done = true; finishedAt = clock(); root.classList.add('tc-done'); hand.hidden = true;
-    message.textContent = T(ctx.practice ? COPY.done : auto ? COPY.helped : COPY.solved, info.bonus);
+    message.textContent = T(auto ? COPY.helped : paid ? COPY.solved : COPY.done, info.bonus);
     help.disabled = retry.disabled = true;
     sound('perfect'); ctx.haptic?.('pop');
   }

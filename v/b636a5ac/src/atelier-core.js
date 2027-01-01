@@ -16,9 +16,9 @@ export const issues = [
 ];
 export const rooms = [
   { at: 0, cost: 0, title: { ru: 'Домашняя мастерская', en: 'Home studio' } },
-  { at: 2, cost: 0, title: { ru: 'Зеркало и консоль', en: 'Mirror and vanity' } },
-  { at: 3, cost: 75, title: { ru: 'Своя вывеска', en: 'Your own sign' } },
-  { at: 5, cost: 220, title: { ru: 'Светлый салон', en: 'Sunlit salon' } },
+  { at: 5, cost: 0, title: { ru: 'Зеркало и консоль', en: 'Mirror and vanity' } },
+  { at: 6, cost: 75, title: { ru: 'Своя вывеска', en: 'Your own sign' } },
+  { at: 8, cost: 220, title: { ru: 'Светлый салон', en: 'Sunlit salon' } },
   { at: 10, cost: 500, title: { ru: 'Парижский бутик', en: 'Paris boutique' } },
   { at: 15, cost: 950, title: { ru: 'Дом моды', en: 'Fashion house' } }
 ];
@@ -30,19 +30,37 @@ const rolls = xs => Array.isArray(xs) ? unique(xs.filter(printable)) : [];
 export const label = s => typeof s === 'string' ? [...s.replace(/[<>\x00-\x1f]/g, '').trim()].slice(0, 16).join('') : '';
 export function state(save) {
   const x = save.atelier || {};
-  const level = Number.isInteger(x.level) && rooms[x.level - 1]?.at <= save.count ? x.level : 1;
+  // Пороги ограничивают новые покупки. Уже обставленное ателье сохраняется
+  // при переносе старта и смене конфига. За один заказ доступна одна ступень.
+  const level = Number.isInteger(x.level) && rooms[x.level - 1] && x.level - 1 <= save.count ? x.level : 1;
   const royal = x.royal === true;
   const day = validDay(x.day) ? x.day : -1;
   const pending = day < 0 ? [] : rolls(x.pending).slice(0, 2);
   return { level, royal, name: level >= 3 ? label(x.name) : '', style: level > 1 && (x.style === 1 || x.style === 2 && royal) ? x.style : 0,
     day, pending, briefs: rolls(x.briefs).filter(id => !pending.includes(id)),
+    ...(x.visited === true && save.count ? { visited: true } : {}),
     covers: Array.isArray(x.covers) ? x.covers.slice(0, issues.length).map(i => Number.isInteger(i) && i >= 0 && i < size ? i : 0) : [] };
+}
+// Ранние игроки сохраняют доступ к купленной мебели, посылкам и особым письмам.
+export function available(save) {
+  if (!save?.count) return false;
+  if (save.count >= rooms[1].at) return true;
+  const x = state(save);
+  return x.level > 1 || x.day >= 0 || !!x.briefs.length || !!x.visited;
+}
+export function introduction(save) {
+  if (!save || save.count < rooms[1].at) return false;
+  const x = state(save);
+  return x.level === 1 && !x.visited && x.day < 0 && !x.briefs.length;
+}
+export function deferIntro(save) {
+  return introduction(save) ? { ...save, atelier: { ...state(save), visited: true } } : save;
 }
 export const roomReady = save => rooms[state(save).level]?.at <= save.count;
 export function furnish(save, level, style, name, paid = false) {
   const x = state(save), item = rooms[level - 1];
   if (!item || !Number.isInteger(level) || level < Math.max(2, x.level) || level > x.level + 1 ||
-      item.at > save.count || ![0, 1, 2].includes(style) || (style === 2 && !x.royal && !paid)) return save;
+      (level > x.level && item.at > save.count) || ![0, 1, 2].includes(style) || (style === 2 && !x.royal && !paid)) return save;
   const cost = level > x.level ? item.cost : 0;
   if (save.coins < cost) return save;
   return { ...save, coins: save.coins - cost, atelier: { ...x, level, style, royal: x.royal || style === 2, name: level >= 3 ? label(name) : '' } };
@@ -54,7 +72,7 @@ export function parcel(save, today) {
   if (!validDay(today)) return 'wait';
   const {pending, day} = state(save);
   if (pending.length && today > day) return 'ready';
-  if (!save.count || today < day || pending.length === 2) return 'wait';
+  if (!available(save) || today < day || pending.length === 2) return 'wait';
   if (today === day) return pending.length === 1 ? 'extra' : 'wait';
   return 'free';
 }
